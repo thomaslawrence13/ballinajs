@@ -19,13 +19,28 @@
     as a historical height reference, not a measured survey.
   - The current game coordinate system is stylised and not georeferenced. Cathedral
     dimensions, plot placement and most individual street dimensions remain indicative.
+  - The 2024-2030 Ballina LAP identifies the Moy Quarter as including Emmet Street,
+    Cathedral Road, the Lower/Upper Bridges, Tom Ruane Park and Riverslade. It describes
+    the Cathedral Road opportunity area as the land between Cathedral Road and the Moy,
+    with a civic space, riverside promenade and better pedestrian connections.
+  - The OPW/Mayo County Council scheme material distinguishes the existing river edges
+    from proposed flood walls, replacement railings and the raised Cathedral Road plaza.
+    This build remains an indicative existing-condition interpretation, not a depiction
+    of the proposed scheme or a surveyed engineering drawing.
+  - The Pearse Street carriageway is deliberately diverted around the cathedral footprint;
+    its previous straight strip intersected the church model and its forecourt.
+  - v4 merges this integrated layout with the earlier accuracy pass: obelisk pinnacles,
+    the Augustinian abbey ruins, Pearse Street markings and dropped-kerb crossing,
+    bollards/street trees and tag-aware collision are restored on top of the diverted
+    street network; abbey ruins, close trees and riverside trees are re-sited clear of
+    the modelled road corridors (see docs/pearse-street-register.md §4.3, §5).
 -->
 
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>PÚKA — Mischief on the Moy · Ballina, Co. Mayo · Nominal Metric Scale</title>
+<title>PÚKA — Mischief on the Moy · Ballina, Co. Mayo · Roads & Riverside v4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,650;1,9..144,500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -467,7 +482,7 @@ body.street-debug #streetInspector{display:block}
     <div class="ls">Mischief on the Moy · Béal an Átha</div>
     <div id="loadTrack"><div id="loadBar"></div></div>
     <div id="loadStatus">Charting the Moy…</div>
-    <div id="loadTip">The Moy is 55 metres wide here. Every metre in this town is a real metre.</div>
+    <div id="loadTip">The Moy is about 55 metres wide here. Road, quay and building dimensions are nominal model measurements.</div>
   </div>
 </div>
 
@@ -491,7 +506,7 @@ body.street-debug #streetInspector{display:block}
       <span class="hint"><b>WASD</b>scamper</span><span class="hint"><b>SPACE</b>hop ×2</span><span class="hint"><b>SHIFT</b>dash</span><span class="hint"><b>DRAG</b>look</span><span class="hint"><b>P</b>photo</span><span class="hint"><b>V</b>album</span><span class="hint"><b>M</b>map</span><span class="hint"><b>R</b>fresh evening</span>
     </div>
     <div id="bestChip" style="display:none"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17l-6.1 3.6 1.4-6.8L2.2 9.1l6.9-.8z"/></svg>Best mischief: <b id="bestV">0</b></div>
-    <p class="credits">A stylised love-letter to Ballina at <b>nominal metric scale</b> — the Moy ≈ 55 m wide, the bridge ≈ 80 m, the cathedral tower and spire ≈ 56 m. Layout after <b>OpenStreetMap</b> © contributors, ODbL. Street profiles are calibrated against Mayo County Council transport and conservation material; unsurveyed details remain approximations. St Muredach's, the Jackie Clarke Collection, the Humbert Monument, the Ice House & Belleek hand-modelled. <b>three.js</b> rendering · every sound synthesised live.</p>
+    <p class="credits">A stylised love-letter to Ballina at <b>nominal metric scale</b> — the Moy ≈ 55 m wide, the bridge ≈ 80 m, the cathedral tower and spire ≈ 56 m. Layout after <b>OpenStreetMap</b> © contributors, ODbL. Street profiles and the Moy-side public realm are informed by Mayo County Council planning and conservation material; unsurveyed details remain approximations. St Muredach's, the Jackie Clarke Collection, the Humbert Monument, the Ice House & Belleek hand-modelled. <b>three.js</b> rendering · every sound synthesised live.</p>
   </div>
 </div>
 
@@ -529,7 +544,7 @@ body.street-debug #streetInspector{display:block}
         <p><b>Ranks.</b> Wee Sprite → Bold Trickster (500) → Quay Terror (1000) → Legend of the Moy (1600). Finish all six tasks before the bell for a +500 Town Legend bonus.</p>
       </div>
       <div class="tabpane guide" id="tab-about">
-        <p>This district of Ballina uses a <b>nominal 1 unit = 1 metre</b> scale. Streets, plots and the river follow a stylised OpenStreetMap layout. Carriageways, kerbs, footpaths and quay surfaces are modelled separately and calibrated against local Council documents; individual unsurveyed dimensions remain approximate.</p>
+        <p>This district of Ballina uses a <b>nominal 1 unit = 1 metre</b> scale. Streets, plots and the river follow a stylised OpenStreetMap layout. Carriageways, kerbs, footpaths, crossing points, the Cathedral Road forecourt and quay surfaces are modelled separately. The road is routed around the cathedral footprint; individual unsurveyed dimensions remain approximate.</p>
         <table class="scaletable">
           <tr><td>River Moy width through town</td><td>≈ 55 m</td></tr>
           <tr><td>Moy Bridge span / deck width</td><td>≈ 80 m / 12 m</td></tr>
@@ -981,7 +996,7 @@ function addSign(text,x,y,z,ry,w,bg='#1a2a24',fg='#f3e9d6'){
 
 /* ================= world build ================= */
 const GY=2.4,HW=27.5;
-const STREET_SURFACES=[],QUAY_WALKS=[],JUNCTION_REGISTRY=[];
+const STREET_SURFACES=[],QUAY_WALKS=[],PATH_SURFACES=[],QUAY_STAIRS=[],JUNCTION_REGISTRY=[];
 function deckY(x){return GY+2.3*(1-Math.pow(Math.abs(x)/40,2));}
 
 // Add an independently shaded quad to the town batch. A shared vertex height
@@ -1122,7 +1137,6 @@ function addStreetPavingJoints(st){
   const lane=st.laneHalf||2.75;
   const step=st.footpathMaterial==='stone setts'?0.9:2.4;
   for(let along=st.start+step;along<st.end;along+=step){
-    if(crossingFactor(st,along)>0.05)continue;
     for(const side of [-1,1]){
       const inner=side*(lane+0.20),outer=side*st.half;
       const mid=(inner+outer)/2,width=Math.abs(outer-inner)-0.05;
@@ -1134,6 +1148,60 @@ function addStreetPavingJoints(st){
     }
   }
 }
+function addKerbJoints(st){
+  // Short transverse joints make the granite kerb read as laid stone rather than
+  // one uninterrupted ribbon. They sit only on the kerb top, clear of the asphalt.
+  for(let along=st.start+1.5;along<st.end;along+=2.4){
+    if(crossingFactor(st,along)>0.05)continue;
+    for(const side of [-1,1]){
+      const off=side*(st.laneHalf+0.10),x=st.axis==='z'?st.centre+off:along;
+      const z=st.axis==='z'?along:st.centre+off;
+      const y=GY+0.168+streetAlongGrade(st,along);
+      if(st.axis==='z')TB.box(0.145,0.012,0.014,x,y,z,'#89857b');
+      else TB.box(0.014,0.012,0.145,x,y,z,'#89857b');
+    }
+  }
+}
+function addPathRibbon(points,width,color='#aaa69c',y=GY+0.12,material='stone paving'){
+  // Walkable ribbon for short links and park paths. Each segment has a true
+  // polygonal edge; joins are filled so there are no pinholes at bends.
+  if(!Array.isArray(points)||points.length<2)return;
+  for(let i=0;i<points.length-1;i++){
+    const a=points[i],b=points[i+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
+    const nx=-dz/len*width/2,nz=dx/len*width/2;
+    const pts=[[a[0]+nx,y,a[1]+nz],[a[0]-nx,y,a[1]-nz],[b[0]-nx,y,b[1]-nz],[b[0]+nx,y,b[1]+nz]];
+    batchQuad(TB,pts,color);
+    PATH_SURFACES.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],width,y,material});
+    if(i>0){
+      TB.box(width,0.025,width, a[0],y-0.0125,a[1],color);
+      PATH_SURFACES.push({ax:a[0]-width/2,az:a[1]-width/2,bx:a[0]+width/2,bz:a[1]+width/2,width,y,material});
+    }
+  }
+}
+function addTactilePad(x,z,w,d){
+  const top=GY+0.184;
+  TB.box(w,0.035,d,x,GY+0.166,z,'#a99c83');
+  for(let ix=-Math.floor(w/2/0.22);ix<=Math.floor(w/2/0.22);ix++)
+    for(let iz=-Math.floor(d/2/0.22);iz<=Math.floor(d/2/0.22);iz++)
+      TB.cyl(0.035,0.035,0.025,6,x+ix*0.22,top+0.012,z+iz*0.22,'#d0c3a9');
+}
+function addPedestrianCrossing(st,along,stripes=5){
+  const lane=st.laneHalf||2.75,bar=0.34,gap=0.34;
+  for(let i=0;i<stripes;i++){
+    const pos=along+(i-(stripes-1)/2)*(bar+gap);
+    const y=GY+0.111+streetAlongGrade(st,pos);
+    if(st.axis==='z')TB.box(lane*2-0.32,0.022,bar,st.centre,y,pos,'#d9d8ce');
+    else TB.box(bar,0.022,lane*2-0.32,pos,y,st.centre,'#d9d8ce');
+  }
+  if(st.axis==='z'){
+    addTactilePad(st.centre-(lane+0.73),along,0.72,1.25);
+    addTactilePad(st.centre+(lane+0.73),along,0.72,1.25);
+  }else{
+    addTactilePad(st.centre,along-(lane+0.73),1.25,0.72);
+    addTactilePad(st.centre,along+(lane+0.73),1.25,0.72);
+  }
+}
+
 function addUrbanStreet(axis,centre,start,end,half,name,opts={}){
   const st={axis,centre,start:Math.min(start,end),end:Math.max(start,end),half,type:'urban',name,
     id:opts.id||name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),laneHalf:opts.laneHalf||2.75,
@@ -1141,10 +1209,9 @@ function addUrbanStreet(axis,centre,start,end,half,name,opts={}){
     asphaltColor:opts.asphaltColor||'#414542',kerbColor:opts.kerbColor||'#b9b4a8',
     parkingBands:Array.isArray(opts.parkingBands)?opts.parkingBands:[], // optional, only with verified segment mapping
     crossings:Array.isArray(opts.crossings)?opts.crossings:[],
-
     gradeStart:opts.gradeStart||0,gradeEnd:opts.gradeEnd||0,source:opts.source||'Indicative street corridor; not a surveyed cross-section',
     confidence:opts.confidence||'approximate',sampleStep:opts.sampleStep||2.4};
-  st.profile=streetProfileUrban(st);streetGeometry(st);STREET_SURFACES.push(st);addStreetPavingJoints(st);
+  st.profile=streetProfileUrban(st);streetGeometry(st);STREET_SURFACES.push(st);addStreetPavingJoints(st);addKerbJoints(st);
   if(axis==='z')mapRect(centre-st.laneHalf,start,centre+st.laneHalf,end,st.asphaltColor);
   else mapRect(start,centre-st.laneHalf,end,centre+st.laneHalf,st.asphaltColor);
   return st;
@@ -1170,6 +1237,13 @@ function streetSurfaceInfoAt(x,z){
     if(x>=q.x1&&x<=q.x2&&z>=q.z1&&z<=q.z2)
       return {height:q.y,material:q.material,street:null,offset:0,crossfall:0,confidence:q.confidence||'approximate'};
   }
+  for(const p of PATH_SURFACES){
+    const dx=p.bx-p.ax,dz=p.bz-p.az,len2=dx*dx+dz*dz;
+    const t=len2?Math.max(0,Math.min(1,((x-p.ax)*dx+(z-p.az)*dz)/len2)):0;
+    const px=p.ax+dx*t,pz=p.az+dz*t;
+    if(Math.hypot(x-px,z-pz)<=p.width/2)
+      return {height:p.y,material:p.material,street:null,offset:0,crossfall:0,confidence:'indicative pedestrian path'};
+  }
   return null;
 }
 function streetSurfaceAt(x,z){const q=streetSurfaceInfoAt(x,z);return q?q.height:null;}
@@ -1178,10 +1252,10 @@ function quayWalkHeight(x,z){
   return null;
 }
 function bankHeight(ax){
-  if(ax<=26.5)return 0.45;
-  if(ax<=27.5)return 0.45+(ax-26.5)*0.30;
-  if(ax<=28.0)return 0.75+(ax-27.5)*1.60;
-  if(ax<=29.0)return 1.55+(ax-28.0)*(GY-1.55);
+  if(ax<=27.5)return 0.45;
+  if(ax<=28.0)return 0.45+(ax-27.5)/0.5*0.30;
+  if(ax<=29.0)return 0.75+(ax-28.0)*0.80;
+  if(ax<=30.5)return 1.55+(ax-29.0)/1.5*(GY-1.55);
   return GY;
 }
 function groundYAt(x,z){
@@ -1197,12 +1271,27 @@ function groundYAt(x,z){
   if(z>-90.6&&z<-88.6&&Math.abs(x)<HW)return 0.35;
   if(x>-29.2&&x<-16.8&&z>-167.6&&z<-164.4)return 1.63;
   const streetY=streetSurfaceAt(x,z);if(streetY!=null)return streetY;
+  if(x>=48&&x<=76&&z>=-117&&z<=-101)return GY+0.07;
+  if(x>=46.25&&x<=77.75&&z>=-124.1&&z<=-117.9)return GY+0.08;
+  for(const stair of QUAY_STAIRS){
+    if(Math.abs(z-stair.zCentre)>1.53)continue;
+    let stairTop=null;
+    for(let i=0;i<stair.count;i++){
+      const cx=stair.side*(29.2-i*stair.stepRun);
+      if(Math.abs(x-cx)<=(stair.stepRun+0.045)/2+0.002){
+        const top=GY+0.08-i*stair.stepRise+0.005;
+        stairTop=stairTop==null?top:Math.max(stairTop,top);
+      }
+    }
+    if(stairTop!=null)return stairTop;
+    if(Math.abs(x-stair.landingX)<=0.38)return stair.landingY+0.07;
+  }
   if(x>=78&&x<=120&&z>=44&&z<=118)return GY+0.05;
   if(x>=110&&x<=160&&z>=150&&z<=240)return GY+0.055;
   if(x>=-112&&x<=-78&&z>=40&&z<=140)return GY+0.055;
-  if(x>=65.5&&x<=103&&z>=-192&&z<=-112)return GY+0.055;
-  if(x>=29&&x<=42&&z>=-129&&z<=-107)return GY+0.09;
-  if((z < -230 || z > 240) && Math.abs(x)>=26.5 && Math.abs(x)<35)return bankHeight(Math.abs(x));
+  if(x>=41&&x<=87&&z>=-192&&z<=-112)return GY+0.055;
+  if(x>=29&&x<=42&&z>=-129&&z<=-107)return GY+0.07;
+  if((z < -230 || z > 240) && Math.abs(x)>=27.5 && Math.abs(x)<35)return bankHeight(Math.abs(x));
   if(Math.abs(x)>=28.6)return GY;
   return -2;
 }
@@ -1215,17 +1304,17 @@ let shopIdx=0;
 function house(x1,x2,zc,lot,faceWest,opts={}){
   const depth=x2-x1,cx=(x1+x2)/2;
   const floors=opts.floors||(rng()<0.45?3:2);
-  const h=floors*3.1+0.4,topY=GY+h;
+  const h=floors*3.1+0.4,baseY=Math.max(GY-0.02,Math.min(GY+0.35,groundYAt(cx,zc))),topY=baseY+h;
   const wall=opts.wall||WALLS[(rng()*WALLS.length)|0];
   const roof=ROOFS[(rng()*ROOFS.length)|0];
-  TB.box(depth,h,lot,cx,GY+h/2,zc,wall);
+  TB.box(depth,h,lot,cx,baseY+h/2,zc,wall);
   TB.prism(depth+0.7,rr(2,2.9),lot+0.4,cx,topY,zc,roof);
-  col(x1,GY,zc-lot/2,x2,topY,zc+lot/2,'house');
+  col(x1,baseY,zc-lot/2,x2,topY,zc+lot/2,'house');
   mapRect(x1,zc-lot/2,x2,zc+lot/2,'#5a4a42');
   const dir=faceWest?-1:1,fx=faceWest?x1:x2,ry=faceWest?-Math.PI/2:Math.PI/2;
   const lit=()=>rng()<0.62;
   for(let f=0;f<floors;f++){
-    const wy=GY+1.7+f*3.1,n=f===0?2:Math.max(2,Math.floor(lot/3.4));
+    const wy=baseY+1.7+f*3.1,n=f===0?2:Math.max(2,Math.floor(lot/3.4));
     for(let k=0;k<n;k++){
       const wz=zc-lot/2+lot*(k+0.5)/n;
       const wc=lit()?['#ffcf6e','#ffb85a','#ffe09a'][(rng()*3)|0]:'#2a3a44';
@@ -1243,19 +1332,19 @@ function house(x1,x2,zc,lot,faceWest,opts={}){
   // Street-facing base course and recessed entrance. The pavement sits slightly
   // above the building datum, so the plinth and threshold bridge that junction.
   const dz=zc+lot*0.22;
-  TB.box(0.20,0.34,lot-0.08,fx+dir*0.045,GY+0.17,zc,'#887f70');
+  TB.box(0.20,0.34,lot-0.08,fx+dir*0.045,baseY+0.17,zc,'#887f70');
   // Street-facing entrance is recessed behind the frontage plane, with a proper
   // stone threshold and shallow doorstep rather than a flat door decal.
-  TB.box(0.10,2.48,1.62,fx+dir*0.12,GY+1.43,dz,'#403b34');
-  TB.box(0.07,2.18,1.10,fx-dir*0.04,GY+1.30,dz,ACCENTS[(rng()*ACCENTS.length)|0]);
-  TB.box(0.12,0.08,1.78,fx+dir*0.28,GY+0.25,dz,'#b9ad98');
-  TB.box(0.10,0.11,1.95,fx+dir*0.48,GY+0.19,dz,'#a69b89');
-  TB.box(0.20,0.10,0.12,fx+dir*0.22,GY+1.20,dz-0.48,'#d7c8ad');
+  TB.box(0.10,2.48,1.62,fx+dir*0.12,baseY+1.43,dz,'#403b34');
+  TB.box(0.07,2.18,1.10,fx-dir*0.04,baseY+1.30,dz,ACCENTS[(rng()*ACCENTS.length)|0]);
+  TB.box(0.12,0.08,1.78,fx+dir*0.28,baseY+0.25,dz,'#b9ad98');
+  TB.box(0.10,0.11,1.95,fx+dir*0.48,baseY+0.19,dz,'#a69b89');
+  TB.box(0.20,0.10,0.12,fx+dir*0.22,baseY+1.20,dz-0.48,'#d7c8ad');
   // Narrow facade string course, rendered plinth cap and downpipes at party walls.
-  if(floors>1)TB.box(0.13,0.08,lot-0.06,fx+dir*0.08,GY+3.12,zc,'#b9ad99');
+  if(floors>1)TB.box(0.13,0.08,lot-0.06,fx+dir*0.08,baseY+3.12,zc,'#b9ad99');
   for(const pz of [zc-lot*0.46,zc+lot*0.46]){
-    TB.cyl(0.035,0.035,Math.max(2.4,h-0.5),6,fx+dir*0.07,GY+(h-0.5)/2+0.22,pz,'#625f58');
-    TB.cyl(0.06,0.06,0.12,6,fx+dir*0.07,GY+0.28,pz,'#625f58');
+    TB.cyl(0.035,0.035,Math.max(2.4,h-0.5),6,fx+dir*0.07,baseY+(h-0.5)/2+0.22,pz,'#625f58');
+    TB.cyl(0.06,0.06,0.12,6,fx+dir*0.07,baseY+0.28,pz,'#625f58');
   }
   const isCommercial=!!opts.commercial&&zc>-112&&zc<136&&lot>8;
   if(isCommercial){
@@ -1263,34 +1352,34 @@ function house(x1,x2,zc,lot,faceWest,opts={}){
     const sfz=zc-lot*0.12,sw=Math.max(3.2,Math.min(lot*0.62,lot-2.0));
     // Dark reveal behind the display window, with a projecting stall-riser and
     // two individually modelled pilasters instead of a flat pasted-on panel.
-    TB.box(0.10,2.20,sw,fx+dir*0.10,GY+1.35,sfz,'#292f2d');
-    TB.box(0.07,1.42,sw-0.48,fx+dir*0.18,GY+1.34,sfz,lit()?'#52605f':'#293b40');
+    TB.box(0.10,2.20,sw,fx+dir*0.10,baseY+1.35,sfz,'#292f2d');
+    TB.box(0.07,1.42,sw-0.48,fx+dir*0.18,baseY+1.34,sfz,lit()?'#52605f':'#293b40');
     // Display-window framing, transom and recessed door reveal add depth at eye level.
-    TB.box(0.12,1.55,0.08,fx+dir*0.23,GY+1.35,sfz-sw/2+0.20,'#b8aa96');
-    TB.box(0.12,1.55,0.08,fx+dir*0.23,GY+1.35,sfz+sw/2-0.20,'#b8aa96');
-    TB.box(0.12,0.08,sw-0.32,fx+dir*0.23,GY+2.08,sfz,'#b8aa96');
-    TB.box(0.12,0.06,sw-0.32,fx+dir*0.23,GY+0.58,sfz,'#b8aa96');
-    TB.box(0.24,0.42,sw,fx+dir*0.16,GY+0.34,sfz,'#8f8779');
-    TB.box(0.24,2.72,0.22,fx+dir*0.20,GY+1.43,sfz-sw/2,'#c6b8a1');
-    TB.box(0.24,2.72,0.22,fx+dir*0.20,GY+1.43,sfz+sw/2,'#c6b8a1');
-    TB.box(0.26,0.52,sw+0.34,fx+dir*0.19,GY+2.57,sfz,acc);
-    TB.box(0.30,0.12,sw+0.52,fx+dir*0.24,GY+2.90,sfz,'#d5c7b1');
-    TB.box(0.18,0.13,sw+0.28,fx+dir*0.20,GY+0.72,sfz,'#5a4e40');
+    TB.box(0.12,1.55,0.08,fx+dir*0.23,baseY+1.35,sfz-sw/2+0.20,'#b8aa96');
+    TB.box(0.12,1.55,0.08,fx+dir*0.23,baseY+1.35,sfz+sw/2-0.20,'#b8aa96');
+    TB.box(0.12,0.08,sw-0.32,fx+dir*0.23,baseY+2.08,sfz,'#b8aa96');
+    TB.box(0.12,0.06,sw-0.32,fx+dir*0.23,baseY+0.58,sfz,'#b8aa96');
+    TB.box(0.24,0.42,sw,fx+dir*0.16,baseY+0.34,sfz,'#8f8779');
+    TB.box(0.24,2.72,0.22,fx+dir*0.20,baseY+1.43,sfz-sw/2,'#c6b8a1');
+    TB.box(0.24,2.72,0.22,fx+dir*0.20,baseY+1.43,sfz+sw/2,'#c6b8a1');
+    TB.box(0.26,0.52,sw+0.34,fx+dir*0.19,baseY+2.57,sfz,acc);
+    TB.box(0.30,0.12,sw+0.52,fx+dir*0.24,baseY+2.90,sfz,'#d5c7b1');
+    TB.box(0.18,0.13,sw+0.28,fx+dir*0.20,baseY+0.72,sfz,'#5a4e40');
     // Blank fascia: no fictional shop names are generated.
   }else if(rng()<0.55&&lot>9){
     const acc=ACCENTS[(rng()*ACCENTS.length)|0];
-    TB.box(1.3,0.14,lot*0.62,fx+dir*0.65,GY+3.0,zc-lot*0.1,acc,0,dir*-0.16);
-    TB.box(0.1,1.5,lot*0.6,fx+dir*0.03,GY+1.35,zc-lot*0.1,'#1c2620');
-    GB.plane(lot*0.55,1.3,fx+dir*0.06,GY+1.4,zc-lot*0.1,lit()?'#ffe09a':'#3a4a54',ry);
+    TB.box(1.3,0.14,lot*0.62,fx+dir*0.65,baseY+3.0,zc-lot*0.1,acc,0,dir*-0.16);
+    TB.box(0.1,1.5,lot*0.6,fx+dir*0.03,baseY+1.35,zc-lot*0.1,'#1c2620');
+    GB.plane(lot*0.55,1.3,fx+dir*0.06,baseY+1.4,zc-lot*0.1,lit()?'#ffe09a':'#3a4a54',ry);
     // Unlettered fascia retained until a frontage can be tied to a real address.
   }
   if(rng()<0.3){ // porch (spud platform)
     const pz=zc-lot*0.28;
-    TB.box(1.7,0.16,2.7,fx+dir*0.85,GY+3.05,pz,roof);
-    TB.cyl(0.07,0.07,3.0,5,fx+dir*1.5,GY+1.5,pz-1.1,'#3a3a34');
-    TB.cyl(0.07,0.07,3.0,5,fx+dir*1.5,GY+1.5,pz+1.1,'#3a3a34');
-    col(fx+dir*1.7,GY+2.97,pz-1.35,fx,GY+3.13,pz+1.35,'porch');
-    if(opts.porchSpud)spudSpots.push([fx+dir*0.9,GY+3.55,pz]);
+    TB.box(1.7,0.16,2.7,fx+dir*0.85,baseY+3.05,pz,roof);
+    TB.cyl(0.07,0.07,3.0,5,fx+dir*1.5,baseY+1.5,pz-1.1,'#3a3a34');
+    TB.cyl(0.07,0.07,3.0,5,fx+dir*1.5,baseY+1.5,pz+1.1,'#3a3a34');
+    col(fx+dir*1.7,baseY+2.97,pz-1.35,fx,baseY+3.13,pz+1.35,'porch');
+    if(opts.porchSpud)spudSpots.push([fx+dir*0.9,baseY+3.55,pz]);
   }
   if(rng()<0.5)TB.box(0.8,1.5,0.8,cx+depth*0.18,topY+2.2,zc+lot*0.28,'#6a5a50');
   return{cx,zc,fx,dir,topY};
@@ -1298,9 +1387,13 @@ function house(x1,x2,zc,lot,faceWest,opts={}){
 function row(x1,x2,z0,z1,faceWest,gaps,opts={}){
   let z=z0;
   while(z<z1-6){
-    const gap=gaps.find(g=>z<g[1]&&z+8>g[0]);
-    if(gap){z=gap[1]+0.6;continue;}
+    const activeGap=gaps.find(g=>z>=g[0]&&z<g[1]);
+    if(activeGap){z=activeGap[1]+0.6;continue;}
     const lot=Math.min(rr(8,14),z1-z);
+    // Test the entire proposed plot, not a fixed 8 m look-ahead. The old test
+    // allowed 12–14 m houses to spill into the cathedral and forecourt clearances.
+    const nextGap=gaps.find(g=>z<g[0]&&z+lot>g[0]);
+    if(nextGap){z=nextGap[0]+0.6;continue;}
     if(lot<6)break;
     house(x1,x2,z+lot/2,lot-0.5,faceWest,opts);
     z+=lot+0.6;
@@ -1412,18 +1505,25 @@ function buildQuayRailing(side,z1,z2,ringMotifs=true){
   col(x-0.08,base,z1,x+0.08,base+0.98,z2,'quay-railing');
 }
 function buildQuaySteps(side,zCentre){
-  // Five broad limestone treads descend from the promenade to the river edge.
-  // The stair location is illustrative; the report records historic stepped access.
-  const towardRiver=-side;
-  for(let i=0;i<5;i++){
-    const x=side*29.2+towardRiver*(0.50+i*0.56);
-    const top=GY+0.08-i*0.17;
-    TB.box(0.62,0.16,2.65,x,top-0.08,zCentre,'#9b9589');
-    TB.box(0.66,0.045,2.72,x,top-0.01,zCentre,'#b0a999');
-    col(x-0.34,top-0.16,zCentre-1.36,x+0.34,top,zCentre+1.36,'quay-step');
+  // Historic stepped access is represented as a full stair from quay level to
+  // a low-water landing, rather than five shallow slabs floating above the Moy.
+  const count=12,stepRun=0.27,stepRise=0.169;
+  QUAY_STAIRS.push({side,zCentre,count,stepRun,stepRise,landingX:side*25.90,landingY:0.38});
+  for(let i=0;i<count;i++){
+    const x=side*(29.20-i*stepRun),top=GY+0.08-i*stepRise;
+    TB.box(stepRun+0.045,stepRise,2.75,x,top-stepRise/2,zCentre,'#918b80');
+    TB.box(stepRun+0.08,0.045,2.82,x,top-0.018,zCentre,'#b0a999');
+    col(x-side*(stepRun+0.045)/2,top-stepRise,zCentre-1.42,
+        x+side*(stepRun+0.045)/2,top,zCentre+1.42,'quay-step');
   }
-  // Landing and low end-wall returns.
-  TB.box(0.78,0.13,3.05,side*27.15,GY+0.015,zCentre,'#a59d90');
+  const landingX=side*25.90,landingY=0.38;
+  TB.box(0.72,0.14,3.05,landingX,landingY,zCentre,'#a59d90');
+  col(landingX-0.38,landingY-0.07,zCentre-1.55,landingX+0.38,landingY+0.07,zCentre+1.55,'quay-landing');
+  // Low stone cheek walls protect the stair edges without enclosing the view.
+  for(const sideZ of [-1,1]){
+    TB.box(3.30,0.42,0.18,side*27.72,GY-0.90,zCentre+sideZ*1.52,'#898579');
+    TB.box(0.28,0.16,0.24,side*25.95,0.49,zCentre+sideZ*1.52,'#b0a999');
+  }
 }
 function addQuayWalk(x1,x2,z1,z2,style,material){
   const xc=(x1+x2)/2,half=(x2-x1)/2;
@@ -1452,16 +1552,16 @@ function buildGround(){
   // Natural banks continue outside the built-up riverside reach.
   const bankProfileEast=[
     {o:-1.5,dy:0.45,color:'#777568'},{o:-1.0,dy:0.75,color:'#777568'},
-    {o:0,dy:1.55,color:'#65704f'},{o:1.0,dy:GY,color:'#3f5a40'}
+    {o:0,dy:1.55,color:'#65704f'},{o:1.5,dy:GY,color:'#3f5a40'}
   ];
   const bankProfileWest=[
-    {o:-1.0,dy:GY,color:'#3f5a40'},{o:0,dy:1.55,color:'#65704f'},
+    {o:-1.5,dy:GY,color:'#3f5a40'},{o:0,dy:1.55,color:'#65704f'},
     {o:1.0,dy:0.75,color:'#777568'},{o:1.5,dy:0.45,color:'#777568'}
   ];
-  addProfileRun('z',28.0,-640,-230,bankProfileEast,0);
-  addProfileRun('z',28.0,240,300,bankProfileEast,0);
-  addProfileRun('z',-28.0,-640,-230,bankProfileWest,0);
-  addProfileRun('z',-28.0,240,300,bankProfileWest,0);
+  addProfileRun('z',29.0,-640,-230,bankProfileEast,0);
+  addProfileRun('z',29.0,240,300,bankProfileEast,0);
+  addProfileRun('z',-29.0,-640,-230,bankProfileWest,0);
+  addProfileRun('z',-29.0,240,300,bankProfileWest,0);
 
   // River-boundary typologies follow the conservation report: the Emmet Street
   // bank is chiefly historic ashlar limestone with discrete railing/step bays;
@@ -1469,34 +1569,58 @@ function buildGround(){
   // georeferenced, so only the documented typologies—not survey dimensions—are claimed.
   const quayStart=-230,quayEnd=240;
   buildQuayWall(-1,quayStart,quayEnd,'ashlar',[[-78,-70],[-31,-25]]);
-  buildQuayWall(1,quayStart,quayEnd,'rubble',[[94,100],[116,124]]);
+  buildQuayWall(1,quayStart,quayEnd,'rubble',[[94,100],[116,124],[-122,-114]]);
   buildQuayRailing(-1,-78,-70,true);
   buildQuayRailing(1,116,124,false);
   buildQuaySteps(-1,-28);
   buildQuaySteps(1,97);
+  buildQuaySteps(1,-118);
 
   // Separate promenade surfaces: Emmet-side historic block paving and the
   // opposite riverside's cast-concrete character. Material types are documented;
   // width/placement are adapted to the game's stylised base map.
   addQuayWalk(-40.4,-29.2,quayStart,quayEnd,'block','existing concrete block paving');
-  addQuayWalk(29.2,38.4,quayStart,quayEnd,'concrete','existing cast-in-situ concrete paving');
-  mapRect(29.2,quayStart,38.4,quayEnd,'#8d887d');
+  // The cathedral-side waterfront is a tighter 5.6 m promenade. A separate
+  // Cathedral Road carriageway sits landward of it, leaving the church clear.
+  addQuayWalk(29.2,34.8,quayStart,quayEnd,'concrete','existing cast-in-situ concrete paving');
+  mapRect(29.2,quayStart,34.8,quayEnd,'#8d887d');
   mapRect(-40.4,quayStart,-29.2,quayEnd,'#8d887d');
 
-  // Town-centre streets use separate asphalt, gutter, granite kerb and footpath
-  // surfaces. Pearse's paved frontage is based on local streetscape references;
-  // dimensions use the LTP's town-centre ranges, not a fabricated site survey.
-  // Parking is a separate optional band in the street registry. The LTP gives
-  // a 2.5m reference where parking exists, but not a verified segment schedule
-  // for this stylised map, so no parking bays are invented here.
-  addUrbanStreet('z',57,-260,200,7,'Pearse Street',{
+  // Main town streets retain the published 5.5 m carriageway reference and
+  // separate pedestrian margins. Pearse Street is split around the cathedral:
+  // the former straight road strip physically crossed the nave/transepts.
+  addUrbanStreet('z',57,-260,-190,7,'Pearse Street — south approach',{
+    id:'pearse-south',footpathMaterial:'stone setts',footpathColor:'#aaa69c',
+    source:'Ballina LTP town-centre cross-section ranges; approximate game alignment',confidence:'documented street character; section dimensions approximate'
+  });
+  addUrbanStreet('z',57,-80,200,7,'Pearse Street',{
     id:'pearse-street',footpathMaterial:'stone setts',footpathColor:'#aaa69c',crossings:[14],
     source:'Ballina LTP town-centre cross-section ranges; local Pearse Street imagery and heritage records',confidence:'documented street character; section dimensions approximate'
+  });
+  addUrbanStreet('z',39.6,-196,-80,4.7,'Cathedral Road',{
+    id:'cathedral-road',laneHalf:2.75,footpathMaterial:'cast concrete',footpathColor:'#aaa69c',
+    source:'Ballina LAP Moy Quarter / Cathedral Road public-realm context; game alignment approximate',confidence:'named corridor documented; local section and geometry approximate'
+  });
+  addUrbanStreet('z',83.5,-196,200,4.5,'Cathedral Quarter link',{
+    id:'cathedral-quarter-link',laneHalf:2.75,footpathMaterial:'concrete paving',footpathColor:'#aaa69c',
+    source:'Indicative east-side connection around the cathedral block; not a surveyed street centre-line',confidence:'illustrative urban connection'
+  });
+  // Cross-links close the loop at the rear and forecourt end of the church.
+  addUrbanStreet('x',-196,39.6,83.5,7,'Cathedral rear link',{
+    id:'cathedral-rear-link',laneHalf:2.75,footpathMaterial:'concrete paving',footpathColor:'#aaa69c',
+    source:'Illustrative junction connection around the cathedral footprint',confidence:'illustrative urban connection'
+  });
+  addUrbanStreet('x',-80,39.6,83.5,7,'Cathedral forecourt link',{
+    id:'cathedral-forecourt-link',laneHalf:2.75,footpathMaterial:'concrete paving',footpathColor:'#aaa69c',
+    source:'Illustrative junction connection around the cathedral forecourt',confidence:'illustrative urban connection'
+  });
+  addUrbanStreet('z',62,-101,-80,4.0,'Cathedral car-park access',{
+    id:'cathedral-carpark-access',laneHalf:2.75,footpathMaterial:'cast concrete',footpathColor:'#aaa69c',
+    source:'Indicative access spur to the cathedral parking court',confidence:'illustrative site access'
   });
   addUrbanStreet('x',-33,29,90,6.5,'South town cross street',{footpathMaterial:'cast concrete',footpathColor:'#a5a197'});
   addUrbanStreet('x',33,29,90,6.5,'Central town cross street',{footpathMaterial:'concrete paving',footpathColor:'#aaa69c'});
   addUrbanStreet('x',127,29,90,6.5,'North town cross street',{footpathMaterial:'concrete paving',footpathColor:'#aaa69c'});
-  addUrbanStreet('z',83,-40,200,5,'Market-side link',{footpathMaterial:'cast concrete',footpathColor:'#a5a197'});
   addUrbanStreet('z',-46,-200,200,6,'West town street',{footpathMaterial:'concrete paving',footpathColor:'#aaa69c'});
   addUrbanStreet('x',-14,-65,-29,6,'West cross street south',{footpathMaterial:'concrete paving'});
   addUrbanStreet('x',86,-65,-29,6,'West cross street north',{footpathMaterial:'concrete paving'});
@@ -1530,31 +1654,41 @@ function buildGround(){
     }
   }
 
+  // A zebra crossing links the Cathedral Road footpath to the cathedral forecourt.
+  // Tactile pads are placed at each kerb; the crossing is an indicative public-realm detail.
+  const cathedralRoad=STREET_SURFACES.find(st=>st.id==='cathedral-road');
+  if(cathedralRoad)addPedestrianCrossing(cathedralRoad,-118,5);
+  addPathRibbon([[34.8,-118],[36.65,-118]],1.8,'#aaa69c',GY+0.17,'cast concrete footpath');
+  addPathRibbon([[42.55,-118],[46.0,-118],[62.0,-118],[62.0,-123.2]],3.0,'#b4ad9d',GY+0.13,'stone pedestrian link');
+  // A second pedestrian desire-line connects the Moy bridge approach to the quay.
+  addPathRibbon([[34.6,-7.2],[37.4,-7.2],[40.0,-7.2]],2.0,'#aaa69c',GY+0.14,'bridge approach footpath');
+
   // Regulatory markings follow the Irish road traffic regulations: double
   // yellow lines 100 mm wide with a 100 mm gap; zebra stripes 600 mm wide.
   const pearse=STREET_SURFACES.find(s=>s.id==='pearse-street');
-  function surfaceQuad(xa,za,xb,zb,lift,color){
+  const pearseSouth=STREET_SURFACES.find(s=>s.id==='pearse-south');
+  function surfaceQuadOn(st,xa,za,xb,zb,lift,color){
     const pts=[[xa,0,za],[xb,0,za],[xb,0,zb],[xa,0,zb]].map(([x,_,z])=>{
-      const q=evaluateStreetSurface(pearse,x,z);
+      const q=evaluateStreetSurface(st,x,z);
       return [x,(q?q.height:GY)+lift,z];
     });
     batchQuad(TB,pts,color);
   }
   if(pearse){
     const c=pearse.centre,lane=pearse.laneHalf;
-    const segs=[[-252,-41],[-25,-1.6],[30,119.5],[134.5,192]];
+    const segs=[[-76,-41],[-25,-1.6],[30,119.5],[134.5,192]];
     for(const [z1,z2] of segs){
       for(let z=z1;z<z2;z+=4){
         const z2b=Math.min(z2,z+4);
         for(const s of [-1,1]){
           for(const [o1,o2] of [[lane-0.70,lane-0.60],[lane-0.50,lane-0.40]]){
-            surfaceQuad(c+s*o1,z,c+s*o2,z2b,0.005,'#c9ab35');
+            surfaceQuadOn(pearse,c+s*o1,z,c+s*o2,z2b,0.005,'#c9ab35');
           }
         }
       }
     }
     for(let x=c-2.7;x+0.6<=c+lane-0.05;x+=1.2){
-      surfaceQuad(x,12.7,x+0.6,15.3,0.006,'#e6e1d1');
+      surfaceQuadOn(pearse,x,12.7,x+0.6,15.3,0.006,'#e6e1d1');
     }
     // Zebra approach zigzags: 100 mm slanted marks along both kerbs on each
     // approach, with the double-yellow runs pulled back clear of them.
@@ -1575,13 +1709,27 @@ function buildGround(){
       }
     }
   }
+  if(pearseSouth){
+    const c=pearseSouth.centre,lane=pearseSouth.laneHalf;
+    for(let z=-252;z<-197;z+=4){
+      const z2b=Math.min(-197,z+4);
+      for(const s of [-1,1]){
+        for(const [o1,o2] of [[lane-0.70,lane-0.60],[lane-0.50,lane-0.40]]){
+          surfaceQuadOn(pearseSouth,c+s*o1,z,c+s*o2,z2b,0.005,'#c9ab35');
+        }
+      }
+    }
+  }
 
   // Paving aprons, parks and landmark forecourts remain separate from road surfaces.
   TB.box(42,0.06,74,99,GY+0.02,81,'#9a8a70');mapRect(78,44,120,118,'#9a8a70');
   TB.box(50,0.07,90,135,GY+0.02,195,'#3f5a35');mapRect(110,150,160,240,'#3f5a35');
   TB.box(34,0.07,100,-95,GY+0.02,90,'#3f5a35');mapRect(-112,40,-78,140,'#3f5a35');
-  TB.box(38,0.07,80,84,GY+0.02,-152,'#46603c');mapRect(65,-192,103,-112,'#46603c');
-  TB.box(13,0.08,22,35.5,GY+0.05,-118,'#9a8a70');
+  TB.box(46,0.07,80,64,GY+0.02,-152,'#46603c');mapRect(41,-192,87,-112,'#46603c');
+  TB.box(13,0.08,22,35.5,GY+0.03,-118,'#9a8a70');
+  // A lightly winding path gives the east-side green space a real pedestrian route.
+  addPathRibbon([[116,164],[123,176],[132,188],[143,202],[151,222]],2.35,'#9b9688',GY+0.12,'park gravel path');
+  addPathRibbon([[-105,58],[-96,68],[-89,82],[-85,99]],2.0,'#9b9688',GY+0.12,'park gravel path');
 
   // Utility covers, drainage gullies and restrained asphalt repairs sit at the
   // evaluated road height rather than at one hard-coded town-wide elevation.
@@ -1599,7 +1747,9 @@ function buildGround(){
       else TB.box(0.46,0.012,0.018,x,y+0.019,z-0.12+k*0.048,'#7b8078');
     }
   }
-  [[55.1,-185],[58.2,82],[-47.0,42],[81.8,165]].forEach(([x,z])=>roadCover(x,z));
+  // Junction crossings at the two ends of the cathedral block have broad,
+  // unpainted raised-table cores; the formal zebra is only at the riverfront link.
+  [[55.1,-185],[58.2,82],[-47.0,42],[81.8,165],[40.8,-118],[84.7,-110]].forEach(([x,z])=>roadCover(x,z));
   roadGully(54.02,-112,false);roadGully(59.98,148,false);
   roadGully(-43.02,28,false);roadGully(-48.98,120,false);
   // A handful of non-repeating patch repairs break up the pristine asphalt.
@@ -1657,7 +1807,7 @@ function buildCathedral(){
   // The town layout remains indicative rather than georeferenced.
   const root=new THREE.Group();
   root.name='St Muredach’s Cathedral — cruciform metric model';
-  root.position.set(82,GY,-133.2);
+  root.position.set(62,GY,-133.2);
   SC.add(root);
 
   let seed=31204113;
@@ -2107,17 +2257,32 @@ function buildCathedral(){
     box(8.25,.34,8.3,side*12.35,.17,trZ,dressMat,'foundation');
   }
 
-  // The forecourt is part of the wider Ballina scene, not a separate cathedral canvas.
-  TB.box(28,.07,12,82,GY+.035,-118.0,'#aaa69c');
-  mapRect(68,-124.2,96,-112.0,'#aaa69c');
-  for(let x=69;x<=95;x+=1.3)TB.box(.025,.008,11.6,x,GY+.076,-118.0,'#817f78');
-  for(let z=-123.3;z<=-112.7;z+=1.2)TB.box(27.5,.008,.025,82,GY+.076,z,'#817f78');
-  TB.box(28,.16,.28,82,GY+.08,-124.0,'#77776f');
-  TB.box(28,.16,.28,82,GY+.08,-112.0,'#77776f');
+  // Cathedral-side setting, based on the supplied photographs: a narrow stone
+  // threshold apron, an asphalt parking court with individual marked bays, and
+  // a clear pedestrian route from Cathedral Road to the west entrance.
+  TB.box(31.5,.08,6.2,62,GY+.04,-121.0,'#aaa69c');
+  // Asphalt parking court; the white bay lines are individual markings, not walls.
+  TB.box(28.0,.07,16.0,62,GY+.035,-109.0,'#444844');
+  for(let i=0;i<=10;i++){
+    const x=48.2+i*2.76;
+    TB.box(.055,.014,7.2,x,GY+.078,-112.1,'#deddd3');
+  }
+  TB.box(27.8,.014,.055,62,GY+.078,-115.7,'#deddd3');
+  TB.box(27.8,.014,.055,62,GY+.078,-108.5,'#deddd3');
+  // Kerbed ends and a short planted edge soften the asphalt against the street.
+  TB.box(.20,.20,16.3,47.95,GY+.10,-109.0,'#9c978b');
+  TB.box(.20,.20,16.3,76.05,GY+.10,-109.0,'#9c978b');
+  TB.box(28.2,.18,.20,62,GY+.09,-100.9,'#9c978b');
+  TB.box(31.5,.15,.22,62,GY+.075,-124.0,'#77776f');
+  // Low granite planters and modest street trees frame the outer parking bays.
+  TB.box(1.15,.42,5.4,47.7,GY+.21,-105.0,'#8f8b80');
+  TB.box(1.15,.42,5.4,76.3,GY+.21,-105.0,'#8f8b80');
+  treeSpots.push([47.7,-105.0,.82],[76.3,-105.0,.82]);
+  // The marked bays are separated from the pedestrian entrance path by a clear apron.
 
   // Ground collision follows the actual masses rather than one oversized rectangle.
   // This keeps the side approaches, forecourt and the area beside the south porch playable.
-  const wx=82,wz=-133.2;
+  const wx=62,wz=-133.2;
   col(wx-4.55,GY,wz-.1,wx+4.55,GY+24.5,wz+8.65,'cathedral-tower');
   col(wx-8.55,GY,wz-36.3,wx+8.55,GY+6.8,wz+.55,'cathedral-nave');
   col(wx-4.7,GY+6.6,wz-36.3,wx+4.7,GY+11.2,wz+.55,'cathedral-clerestory');
@@ -2137,11 +2302,16 @@ function buildCathedral(){
   mapRect(wx-11.5,wz-45.2,wx-5.9,wz-35.8,'#b8a88d');
   mapRect(wx+5.9,wz-45.2,wx+11.5,wz-35.8,'#b8a88d');
   mapRect(wx+8.1,wz-17.5,wx+11.8,wz-13.5,'#b8a88d');
-  spudSpots.push([71.0,GY+1.3,-156]);
-  addSign('ST MUREDACH\'S',72.8,GY+4.6,-146,-Math.PI/2,6,'#2a2018','#ffcf6e');
-  lamp(67,-116);lamp(67,-188);
+  spudSpots.push([50.6,GY+1.3,-156]);
+  addSign('ST MUREDACH\'S',52.8,GY+4.6,-146,-Math.PI/2,6,'#2a2018','#ffcf6e');
+  lamp(42,-116);lamp(42,-188);
   // Trees are kept outside the corrected transept footprint.
-  [[60,-186],[94,-190.5],[97,-118],[60,-140]].forEach(([x,z])=>treeSpots.push([x,z,rand()*.25+.8]));
+  [[47.5,-188],[92,-186],[91,-118],[47,-140]].forEach(([x,z])=>treeSpots.push([x,z,rand()*.25+.8]));
+  // Mature tree lines along both quays, kept clear of steps, the bridge,
+  // the weir and the crossing links (photographed riverside character;
+  // positions are model estimates).
+  [[-39.6,-160],[-39.6,-120],[-39.6,-80],[-39.6,40],[-39.6,90],[-39.6,150]].forEach(([x,z])=>treeSpots.push([x,z,rr(.85,1.1)]));
+  [[30.0,-170],[30.0,-60],[30.0,30],[30.0,140],[30.0,200]].forEach(([x,z])=>treeSpots.push([x,z,rr(.8,1.05)]));
   root.userData={
     landmark:'cathedral',modelScale:'1 unit = 1 metre',
     approximateOverallLength:53.9,approxOverallWidth:34.0,approxOverallHeight:56.2,
@@ -2155,26 +2325,26 @@ function buildAbbey(){
   // adjacent in NIAH/popular sources; extent and fragment heights are model
   // estimates in weathered ashlar, deliberately lower than the 1827 church).
   const ashlar='#8f887b',ashlar2='#847d70';
-  const southZ=-187.8;
+  const southZ=-184.8;
   // South range with a broken three-light east window.
-  TB.box(4.4,2.7,.62,93.7,GY+1.35,southZ,ashlar);
-  TB.box(3.0,2.15,.62,100.5,GY+1.075,southZ,ashlar2);
-  TB.box(3.3,.30,.62,97.55,GY+1.02,southZ,ashlar);
-  TB.box(3.3,.42,.62,97.55,GY+2.14,southZ,ashlar);
-  TB.box(.14,1.12,.14,97.55,GY+1.58,southZ,ashlar2);
-  TB.box(.14,1.12,.14,96.75,GY+1.58,southZ,ashlar2);
-  TB.box(.14,1.12,.14,98.35,GY+1.58,southZ,ashlar2);
+  TB.box(4.4,2.7,.62,47.2,GY+1.35,southZ,ashlar);
+  TB.box(3.0,2.15,.62,54.0,GY+1.075,southZ,ashlar2);
+  TB.box(3.3,.30,.62,51.05,GY+1.02,southZ,ashlar);
+  TB.box(3.3,.42,.62,51.05,GY+2.14,southZ,ashlar);
+  TB.box(.14,1.12,.14,51.05,GY+1.58,southZ,ashlar2);
+  TB.box(.14,1.12,.14,50.25,GY+1.58,southZ,ashlar2);
+  TB.box(.14,1.12,.14,51.85,GY+1.58,southZ,ashlar2);
   // East wall ruined to a descending profile.
-  TB.box(.62,2.35,2.4,101.55,GY+1.175,-186.3,ashlar);
-  TB.box(.62,1.55,2.2,101.55,GY+.775,-183.7,ashlar2);
-  TB.box(.62,.85,2.0,101.55,GY+.425,-181.3,ashlar);
+  TB.box(.62,2.35,2.4,55.05,GY+1.175,-183.3,ashlar);
+  TB.box(.62,1.55,2.2,55.05,GY+.775,-180.7,ashlar2);
+  TB.box(.62,.85,2.0,55.05,GY+.425,-178.3,ashlar);
   // North return and a fallen rubble scatter.
-  TB.box(2.6,1.3,.62,100.25,GY+.65,-179.9,ashlar2);
-  [[94.6,GY+.14,-185.9,.5],[95.4,GY+.10,-184.8,.38],[96.3,GY+.12,-186.4,.30],[100.9,GY+.11,-180.9,.42]].forEach(([x,y,z,r])=>TB.box(r*2,r,r*1.4,x,y,z,'#7e776a'));
-  col(91.5,GY,southZ-.31,102.0,GY+2.7,southZ+.31,'abbey-wall');
-  col(101.2,GY,-187.8,102.0,GY+2.35,-180.2,'abbey-wall');
-  col(98.9,GY,-180.2,101.6,GY+1.3,-179.6,'abbey-wall');
-  mapRect(91.5,southZ-.4,102.2,-179.5,'#9a8f7c');
+  TB.box(2.6,1.3,.62,53.75,GY+.65,-176.9,ashlar2);
+  [[48.1,GY+.14,-182.9,.5],[48.9,GY+.10,-181.8,.38],[49.8,GY+.12,-183.4,.30],[54.4,GY+.11,-177.9,.42]].forEach(([x,y,z,r])=>TB.box(r*2,r,r*1.4,x,y,z,'#7e776a'));
+  col(45.0,GY,southZ-.31,55.5,GY+2.7,southZ+.31,'abbey-wall');
+  col(54.7,GY,-184.8,55.5,GY+2.35,-177.2,'abbey-wall');
+  col(52.4,GY,-177.2,55.1,GY+1.3,-176.6,'abbey-wall');
+  mapRect(45.0,southZ-.4,55.7,-176.5,'#9a8f7c');
 }
 function buildHumbert(){
   TB.box(2.6,1,2.6,35.5,GY+0.5,-118,'#8a8478');
@@ -2250,8 +2420,8 @@ function buildBelleek(){
   }
 }
 function buildTown(){
-  row(38,50,-260,240,false,[[-200,-108],[26,40],[44,78],[120,134]],{commercial:true});
-  row(64,78,-260,240,true,[[-200,-108],[26,40],[44,78],[120,134]],{commercial:true});
+  row(38,50,-260,240,false,[[-205,-67],[26,40],[44,78],[120,134]],{commercial:true});
+  row(64,78,-260,240,true,[[-205,-67],[26,40],[44,78],[120,134]],{commercial:true});
   row(88,104,-20,200,true,[[44,118]],{});
   row(-66,-52,-100,190,false,[[-20,-8],[80,92]],{});
   // a few cottages on the Sligo road west
@@ -2289,7 +2459,7 @@ function buildTown(){
   [[53.9,17.8],[60.1,17.8],[53.9,10.4],[60.1,10.4],[60.1,124],[53.9,-40]].forEach(([x,z])=>bollard(x,z));
   // Street trees on the Pearse Street footpaths (documented street trees;
   // positions are model estimates, kept clear of lamps, planters and junctions).
-  [[62.9,-78],[62.9,58],[62.9,104],[62.9,168],[51.4,-98],[51.4,135]].forEach(([x,z])=>treeSpots.push([x,z,0.55]));
+  [[62.9,-78],[62.9,58],[62.9,104],[62.9,168],[51.4,-60],[51.4,135]].forEach(([x,z])=>treeSpots.push([x,z,0.55]));
 }
 function buildTrees(){
   const n=treeSpots.length;
@@ -2371,12 +2541,12 @@ let feathers,splashes,sparkles;
 
 /* ================= landmarks ================= */
 const LANDMARKS=[
-  {id:'cathedral',name:'St Muredach\'s Cathedral',ga:'Ardeaglais Mhuireadhaigh',x:76,z:-155,r:30,fact:'Work began in 1827. The limestone Gothic Revival cathedral has a cruciform plan: a four-bay nave, transepts, chancel and flanking chapels. The three-stage west tower and broach spire were added later.',dim:'≈54 m model length · cruciform plan · tower and spire ≈56 m'},
+  {id:'cathedral',name:'St Muredach\'s Cathedral',ga:'Ardeaglais Mhuireadhaigh',x:62,z:-155,r:30,fact:'Work began in 1827. The limestone Gothic Revival cathedral has a cruciform plan: a four-bay nave, transepts, chancel and flanking chapels. The three-stage west tower and broach spire were added later.',dim:'≈54 m model length · cruciform plan · tower and spire ≈56 m'},
+  {id:'abbey',name:'Augustinian Abbey Ruins',ga:'Mainstir na nAgaistínigh',x:50,z:-180,r:12,fact:'Roofless abbey ruins in the cathedral close — medieval masonry standing as the 1827 church\'s quiet older neighbour.',dim:'ruined church ≈ 20 m'},
   {id:'bridge',name:'Moy Bridge',ga:'Droichead na Muaidhe',x:0,z:0,r:24,fact:'The town\'s stone crossing over the salmon river — four arches, and the best place in Mayo to watch the water go by.',dim:'span ≈ 80 m · deck ≈ 12 m'},
   {id:'ridge',name:'The Ridge Pool',ga:'An Ridge',x:0,z:-85,r:24,fact:'One of the Moy\'s most famous salmon beats. The weir steps roar after rain, and the fish leap here on their way upstream.',dim:'weir ≈ 55 m across'},
   {id:'clarke',name:'Jackie Clarke Collection',ga:'Bailiúchán Jackie Clarke',x:44,z:61,r:20,fact:'A Pearse Street townhouse holding over 100,000 items of Irish history — one man\'s lifetime of collecting.',dim:'frontage ≈ 30 m'},
   {id:'humbert',name:'Humbert Monument',ga:'Leacht Humbert',x:35.5,z:-118,r:14,fact:'Marks the 1798 French landing under General Humbert, when the Republic of Connacht briefly lived.',dim:'obelisk ≈ 8 m'},
-  {id:'abbey',name:'Augustinian Abbey Ruins',ga:'Mainstir na nAgaistínigh',x:97,z:-184,r:12,fact:'Roofless abbey ruins in the cathedral close — medieval masonry standing as the 1827 church\'s quiet older neighbour.',dim:'ruined church ≈ 20 m'},
   {id:'icehouse',name:'The Ice House',ga:'An Teach Oighir',x:-42,z:-168,r:24,fact:'An 18th-century salmon ice store on the west quay, now a hotel with a glass wing over the water.',dim:'warehouse ≈ 36 m'},
   {id:'fairy',name:'The Fairy Trail',ga:'Cosán na Sí',x:48,z:-330,r:16,fact:'Where the púca slipped into town — a ring of mushrooms and old stones on the Belleek path.',dim:'glade ≈ 14 m'},
   {id:'belleek',name:'Belleek Castle',ga:'Caisleán Béal Leice',x:80,z:-556,r:28,fact:'A 19th-century manor in the great Belleek woods. The real castle lies ≈ 1.9 km north — the reach is shortened here for play.',dim:'manor ≈ 34 m'}
@@ -3234,7 +3404,7 @@ function buildMapLegend(){
   <div class="lg-row"><i style="background:#6db3d8"></i>Rides (van · car · cruiser · raft)</div>
   <div class="lg-row"><i style="background:#8fe34a"></i>You, the púka</div>
   <div class="lg-row"><i style="background:#c8d8d4"></i>Ridge Pool weir — walkable, risky</div>
-  <p class="lg-note">Nominal 1 unit = 1 m scale. The town layout is stylised rather than georeferenced. Street cross-sections use published local ranges where available; unsurveyed details remain approximate. The Belleek reach is shortened for play.</p>`;
+  <p class="lg-note">Nominal 1 unit = 1 m scale. The town layout is stylised rather than georeferenced. Street cross-sections use published local ranges where available; the cathedral block is ringed by an indicative road connection and the waterfront has separate promenade, road and pedestrian-link surfaces. Unsurveyed details remain approximate. The Belleek reach is shortened for play.</p>`;
   lg.innerHTML=html;
 }
 
