@@ -3019,6 +3019,7 @@ function crateBoxes(){
 }
 let rideTimers={};
 function stepGame(dt){
+  if(window.PukaAssets)PukaAssets.update(dt);
   const M=MODES[S.mode];
   /* timer */
   if(isFinite(M.t)){
@@ -3793,6 +3794,10 @@ function wire(){
   setSound(S.sound);
 }
 
+window.__PUKA_HOST={TB,GB,LP,SC,COLL,mapRects,lampSprites,spudSpots,rides,STREET_SURFACES,QUAY_WALKS,GY,HW,
+  col,mapRect,sprite,signTex,addSign,addScore,taskTick,sfx,floater,toast,P,S,groundYAt,evaluateStreetSurface,TEX_GLOW,
+  get feathers(){return feathers;},get sparkles(){return sparkles;},get splashes(){return splashes;}};
+
 /* ================= staged build ================= */
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(r));
 const STEPS=[
@@ -3803,6 +3808,7 @@ const STEPS=[
   ['Chilling the Ice House…',()=>{buildIceHouse();}],
   ['Growing Belleek woods…',()=>{buildBelleek();buildTrees();}],
   ['Waking the ducks…',()=>{buildPuka();buildDucks();van=makeVan();car=makeCar();boat=makeBoat();raft=makeRaft();buildCrates();buildSpuds();buildPicnics();buildSalmon();buildPeds();}],
+  ['Furnishing the streets…',()=>{PukaAssets.applyLayout('all');}],
   ['Lighting the lamps…',()=>{
     townMesh=TB.build(townMat);townMesh.castShadow=true;townMesh.receiveShadow=true;SC.add(townMesh);
     winMesh=GB.build(winMat);SC.add(winMesh);
@@ -3936,5 +3942,6 @@ function tick(t){
 boot();
 };
 </script>
+<script src="puka_assets.js"></script>
 </body>
 </html>
