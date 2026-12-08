@@ -75,22 +75,22 @@ select{font-family:var(--sans)}
 *{scrollbar-width:thin;scrollbar-color:var(--moy2) var(--bog2)}
 
 /* ---------- top bar ---------- */
-#topbar{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:14px;padding:8px 14px;
-  background:linear-gradient(180deg,rgba(7,16,13,.92) 0%,rgba(7,16,13,.65) 70%,transparent);border-bottom:1px solid var(--line);min-height:56px}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:12px;padding:6px 12px;
+  background:linear-gradient(180deg,rgba(7,16,13,.78) 0%,rgba(7,16,13,.45) 70%,transparent);border-bottom:1px solid var(--line);min-height:46px}
 .brand{display:flex;flex-direction:column;line-height:1}
-.brand b{font-family:var(--serif);font-weight:650;font-size:23px;letter-spacing:.14em;color:var(--gold);text-shadow:0 0 18px rgba(245,184,61,.35)}
-.brand span{font-size:10px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;margin-top:3px}
-.vline{width:1px;height:30px;background:var(--line)}
+.brand b{font-family:var(--serif);font-weight:600;font-size:19px;letter-spacing:.03em;color:var(--gold)}
+.brand span{font-size:10px;letter-spacing:.08em;color:var(--dim);margin-top:2px}
+.vline{width:1px;height:26px;background:var(--line)}
 .scoreblock{display:flex;flex-direction:column;line-height:1}
-.scoreblock label{font-size:9px;letter-spacing:.22em;color:var(--dim)}
+.scoreblock label{font-size:10px;letter-spacing:.1em;color:var(--dim)}
 .scoreblock .row{display:flex;align-items:baseline;gap:8px}
-#scoreV{font-size:23px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+#scoreV{font-size:20px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
 #rankV{font-size:10px;color:var(--heather);letter-spacing:.08em;text-transform:uppercase}
 #comboChip{display:none;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--heather);border-radius:20px;color:var(--heather);font-weight:700;font-size:12px;background:rgba(176,107,224,.12)}
 #comboChip.on{display:flex}
 #comboBar{width:34px;height:3px;background:rgba(176,107,224,.25);border-radius:2px;overflow:hidden}
 #comboBar i{display:block;height:100%;background:var(--heather);width:100%}
-#timerChip{display:flex;align-items:center;gap:8px;margin-left:auto;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(18,58,64,.35)}
+#timerChip{display:flex;align-items:center;gap:7px;margin-left:auto;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(18,58,64,.35)}
 #timerChip svg{width:15px;height:15px;color:var(--amber)}
 #timerV{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
 #modeV{font-size:9px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
@@ -102,7 +102,7 @@ select{font-family:var(--sans)}
   border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 26px 7px 10px;font-size:12px;outline:none}
 .sel:hover{border-color:var(--teal)}
 .sel:focus{border-color:var(--moss);box-shadow:0 0 0 2px rgba(143,227,74,.2)}
-.icon-btn{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(18,58,64,.3);color:var(--ink);font-size:11px;font-weight:500;letter-spacing:.06em;transition:all .15s;position:relative}
+.icon-btn{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(18,58,64,.3);color:var(--ink);font-size:11px;font-weight:500;letter-spacing:.03em;transition:all .15s;position:relative}
 .icon-btn svg{width:16px;height:16px}
 .icon-btn:hover{border-color:var(--moss);background:rgba(143,227,74,.1);transform:translateY(-1px)}
 .icon-btn.off{color:var(--dim)}
@@ -111,7 +111,7 @@ select{font-family:var(--sans)}
 .kbd{font-size:9px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:1px 4px}
 
 /* ---------- tasks ---------- */
-#tasksPanel{position:fixed;top:72px;left:14px;z-index:15;width:236px;background:var(--grad-panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;backdrop-filter:blur(8px);box-shadow:var(--shadow)}
+#tasksPanel{position:fixed;top:60px;left:14px;z-index:15;width:236px;background:var(--grad-panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;backdrop-filter:blur(8px);box-shadow:var(--shadow)}
 #tasksHead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px}
 #tasksHead b{font-family:var(--serif);font-weight:650;font-size:16px;color:var(--paper)}
 #tasksHead span{font-size:11px;color:var(--moss);font-weight:700}
@@ -349,9 +349,9 @@ body.touch #hints{display:none}
   #rankV{display:none}
 }
 @media (max-width:820px){
-  #tasksPanel{width:210px;top:64px;transform:translateX(-115%);transition:transform .25s}
+  #tasksPanel{width:210px;top:56px;transform:translateX(-115%);transition:transform .25s}
   #tasksPanel.open{transform:none}
-  #tasksToggle{display:flex;position:fixed;top:64px;left:12px;z-index:16;padding:7px 12px;font-size:11px}
+  #tasksToggle{display:flex;position:fixed;top:56px;left:12px;z-index:16;padding:7px 12px;font-size:11px}
   #mapCorner{display:none}
   #landCard{width:min(300px,calc(100vw - 24px));bottom:160px}
   .modecards{grid-template-columns:1fr}
@@ -364,7 +364,7 @@ body.touch #hints{display:none}
   #sumStats{grid-template-columns:repeat(2,1fr)}
   #timerChip{padding:5px 9px}#timerV{font-size:16px}#modeV{display:none}
   .vline{display:none}
-  #topbar{gap:8px;padding:8px 10px}
+  #topbar{gap:8px;padding:6px 10px}
 }
 
 /* ---------- hidden street/ground inspector (F8) ---------- */
@@ -393,18 +393,18 @@ body.street-debug #streetInspector{display:block}
 <div id="flash"></div>
 
 <header id="topbar">
-  <div class="brand"><b>PÚKA</b><span>Ballina · Co. Mayo</span></div>
+  <div class="brand"><b>Piscín</b><span>Ballina · Co. Mayo</span></div>
   <div class="vline"></div>
-  <div class="scoreblock"><label>MISCHIEF</label><div class="row"><span id="scoreV">0</span><span id="rankV">Wee Sprite</span></div></div>
+  <div class="scoreblock"><label>mischief</label><div class="row"><span id="scoreV">0</span><span id="rankV">Wee Sprite</span></div></div>
   <div id="comboChip">×<span id="comboV">2</span><span id="comboBar"><i></i></span></div>
   <div id="timerChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c-4 0-6 3-6 7v4l-2 3h16l-2-3v-4c0-4-2-7-6-7z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="timerV">6:00</span><span id="modeV">Evening</span></div>
   <div class="tb-right">
     <select id="lightSel" class="sel" title="Light"><option value="dusk">Blue Dusk</option><option value="golden">Golden Hour</option><option value="morning">Atlantic Morning</option></select>
     <select id="qualSel" class="sel" title="Quality"><option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
-    <button id="sndBtn" class="icon-btn" title="Sound"><svg id="sndIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="sw" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span class="lbl" id="sndLbl">SOUND ON</span></button>
-    <button id="photoBtn" class="icon-btn" title="Photo mode (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lbl">PHOTO</span><span class="kbd">P</span></button>
-    <button id="albumBtn" class="icon-btn" title="Album (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 4-5 5 6"/><circle cx="8.5" cy="9" r="1.4"/></svg><span class="lbl">ALBUM</span><span class="kbd">V</span><span id="albumBadge">0</span></button>
-    <button id="mapBtn" class="icon-btn" title="Map (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span class="lbl">MAP</span><span class="kbd">M</span></button>
+    <button id="sndBtn" class="icon-btn" title="Sound"><svg id="sndIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="sw" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span class="lbl" id="sndLbl">Sound on</span></button>
+    <button id="photoBtn" class="icon-btn" title="Photo mode (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lbl">Photo</span><span class="kbd">P</span></button>
+    <button id="albumBtn" class="icon-btn" title="Album (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 4-5 5 6"/><circle cx="8.5" cy="9" r="1.4"/></svg><span class="lbl">Album</span><span class="kbd">V</span><span id="albumBadge">0</span></button>
+    <button id="mapBtn" class="icon-btn" title="Map (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span class="lbl">Map</span><span class="kbd">M</span></button>
     <button id="pauseBtn" class="icon-btn" title="Pause (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M8 5v14M16 5v14"/></svg><span class="kbd">ESC</span></button>
   </div>
 </header>
@@ -439,8 +439,7 @@ body.street-debug #streetInspector{display:block}
   <span class="hint"><b>WASD</b>scamper</span>
   <span class="hint"><b>SPACE</b>hop ×2</span>
   <span id="dashChip"><span id="dashRing"></span><b style="color:var(--ink);background:rgba(46,143,138,.2);border:1px solid var(--line);border-radius:4px;padding:1px 5px">SHIFT</b>dash</span>
-  <span class="hint"><b>DRAG</b>look</span>
-  <span class="hint"><b>WHEEL</b>zoom</span>
+  <span class="hint"><b>DRAG</b>look · zoom</span>
   <span class="hint"><b>E</b>lore</span>
   <span class="hint"><b>P</b>photo</span>
   <span class="hint"><b>M</b>map</span>
@@ -768,7 +767,7 @@ function setSound(on){
   if(on)audioInit();
   if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();
   if(A.master)A.master.gain.linearRampToValueAtTime(on?0.8:0,A.ctx.currentTime+0.15);
-  const lbl=on?'SOUND ON':'SOUND OFF';
+  const lbl=on?'Sound on':'Sound off';
   $('sndLbl').textContent=lbl;$('titleSnd').querySelector('.lbl').textContent=lbl;
   $('sndBtn').classList.toggle('off',!on);$('titleSnd').classList.toggle('off',!on);
   $('sndIco').querySelector('.sw').style.opacity=on?1:0.15;
@@ -3463,7 +3462,7 @@ function buildMapLegend(){
   html+=`<h4>Legend</h4>
   <div class="lg-row"><i style="background:#f5b83d"></i>Golden spuds left<span class="lg-dim">${left}</span></div>
   <div class="lg-row"><i style="background:#6db3d8"></i>Rides (van · car · cruiser · raft)</div>
-  <div class="lg-row"><i style="background:#8fe34a"></i>You, the púka</div>
+  <div class="lg-row"><i style="background:#8fe34a"></i>You, the piscín</div>
   <div class="lg-row"><i style="background:#c8d8d4"></i>Ridge Pool weir — walkable, risky</div>
   <p class="lg-note">Nominal 1 unit = 1 m scale. The town layout is stylised rather than georeferenced. Street cross-sections use published local ranges where available; the cathedral block is ringed by an indicative road connection and the waterfront has separate promenade, road and pedestrian-link surfaces. Unsurveyed details remain approximate. The Belleek reach is shortened for play.</p>`;
   lg.innerHTML=html;
