@@ -544,10 +544,11 @@ body.street-debug #streetInspector{display:block}
         <p><b>Ranks.</b> Wee Sprite → Bold Trickster (500) → Quay Terror (1000) → Legend of the Moy (1600). Finish all six tasks before the bell for a +500 Town Legend bonus.</p>
       </div>
       <div class="tabpane guide" id="tab-about">
-        <p>This district of Ballina uses a <b>nominal 1 unit = 1 metre</b> scale. Streets, plots and the river follow a stylised OpenStreetMap layout. Carriageways, kerbs, footpaths, crossing points, the Cathedral Road forecourt and quay surfaces are modelled separately. The road is routed around the cathedral footprint; individual unsurveyed dimensions remain approximate.</p>
+        <p>This district of Ballina uses a <b>nominal 1 unit = 1 metre</b> scale. Streets, plots and the river follow a stylised OpenStreetMap layout. Carriageways, kerbs, footpaths, crossing points, the Cathedral Road forecourt and quay surfaces are modelled separately. The road is routed around the cathedral footprint, whose west front faces the river; the compass convention is that −z runs upstream (roughly NNE), so the Lower Bridge lies downstream of the cathedral, the 1836 Upper Bridge upstream, and the Salmon Weir beyond it. Individual unsurveyed dimensions remain approximate.</p>
         <table class="scaletable">
           <tr><td>River Moy width through town</td><td>≈ 55 m</td></tr>
-          <tr><td>Moy Bridge span / deck width</td><td>≈ 80 m / 12 m</td></tr>
+          <tr><td>Lower Bridge span / deck width</td><td>≈ 80 m / 12 m</td></tr>
+          <tr><td>Upper Bridge span / deck width</td><td>≈ 76 m / 12 m</td></tr>
           <tr><td>Cathedral length / tower and spire</td><td>≈ 54 m / 56 m</td></tr>
           <tr><td>Ridge Pool weir crest</td><td>≈ 55 m across</td></tr>
           <tr><td>Ice House warehouse</td><td>≈ 36 m long</td></tr>
@@ -998,6 +999,21 @@ function addSign(text,x,y,z,ry,w,bg='#1a2a24',fg='#f3e9d6'){
 const GY=2.4,HW=27.5;
 const STREET_SURFACES=[],QUAY_WALKS=[],PATH_SURFACES=[],QUAY_STAIRS=[],JUNCTION_REGISTRY=[];
 function deckY(x){return GY+2.3*(1-Math.pow(Math.abs(x)/40,2));}
+function deckYU(x){return GY+2.1*(1-Math.pow(Math.abs(x)/38,2));}
+// Shared carriageway/footpath cross-section for both masonry bridges.
+const bridgeProfile=[
+  {o:-5.7,dy:0.12,color:'#9b968a'},
+  {o:-3.45,dy:0.12,color:'#b7b0a3'},
+  {o:-3.25,dy:0.12,color:'#716f68'},
+  {o:-3.25,dy:0.02,color:'#454945'},
+  {o:-3.05,dy:0.02,color:'#414542'},
+  {o:0,dy:0.075,color:'#414542'},
+  {o:3.05,dy:0.02,color:'#454945'},
+  {o:3.25,dy:0.02,color:'#716f68'},
+  {o:3.25,dy:0.12,color:'#b7b0a3'},
+  {o:3.45,dy:0.12,color:'#9b968a'},
+  {o:5.7,dy:0.12,color:'#9b968a'}
+];
 
 // Add an independently shaded quad to the town batch. A shared vertex height
 // profile is used below for both rendered geometry and player grounding.
@@ -1266,9 +1282,16 @@ function groundYAt(x,z){
     if(a<=5.7)return d+0.12;
     return d;
   }
-  if(z>-86.6&&z<-83.4&&Math.abs(x)<HW)return 1.1;
-  if(z>-88.6&&z<-86.6&&Math.abs(x)<HW)return 0.7;
-  if(z>-90.6&&z<-88.6&&Math.abs(x)<HW)return 0.35;
+  if(Math.abs(z+196)<6&&Math.abs(x)<38.2){
+    const d=deckYU(x),a=Math.abs(z+196);
+    if(a<=3.1)return d+0.08-(a/3.1)*0.06;
+    if(a<=3.3)return d+0.02;
+    if(a<=5.7)return d+0.12;
+    return d;
+  }
+  if(z>-246.6&&z<-243.4&&Math.abs(x)<HW)return 1.1;
+  if(z>-248.6&&z<-246.6&&Math.abs(x)<HW)return 0.7;
+  if(z>-250.6&&z<-248.6&&Math.abs(x)<HW)return 0.35;
   if(x>-29.2&&x<-16.8&&z>-167.6&&z<-164.4)return 1.63;
   const streetY=streetSurfaceAt(x,z);if(streetY!=null)return streetY;
   if(x>=48&&x<=76&&z>=-117&&z<=-101)return GY+0.07;
@@ -1289,7 +1312,7 @@ function groundYAt(x,z){
   if(x>=78&&x<=120&&z>=44&&z<=118)return GY+0.05;
   if(x>=110&&x<=160&&z>=150&&z<=240)return GY+0.055;
   if(x>=-112&&x<=-78&&z>=40&&z<=140)return GY+0.055;
-  if(x>=41&&x<=87&&z>=-192&&z<=-112)return GY+0.055;
+  if(x>=44.5&&x<=113&&z>=-188&&z<=-112)return GY+0.055;
   if(x>=29&&x<=42&&z>=-129&&z<=-107)return GY+0.07;
   if((z < -230 || z > 240) && Math.abs(x)>=27.5 && Math.abs(x)<35)return bankHeight(Math.abs(x));
   if(Math.abs(x)>=28.6)return GY;
@@ -1601,14 +1624,18 @@ function buildGround(){
     id:'cathedral-road',laneHalf:2.75,footpathMaterial:'cast concrete',footpathColor:'#aaa69c',
     source:'Ballina LAP Moy Quarter / Cathedral Road public-realm context; game alignment approximate',confidence:'named corridor documented; local section and geometry approximate'
   });
-  addUrbanStreet('z',83.5,-196,200,4.5,'Cathedral Quarter link',{
+  // The rotated cathedral (west front to the river) fills the old east-side
+  // corridor, so the Quarter link now begins at the close boundary instead of
+  // crossing the church grounds.
+  addUrbanStreet('z',83.5,-128,200,4.5,'Cathedral Quarter link',{
     id:'cathedral-quarter-link',laneHalf:2.75,footpathMaterial:'concrete paving',footpathColor:'#aaa69c',
-    source:'Indicative east-side connection around the cathedral block; not a surveyed street centre-line',confidence:'illustrative urban connection'
+    source:'Indicative east-side connection north of the cathedral close; not a surveyed street centre-line',confidence:'illustrative urban connection'
   });
-  // Cross-links close the loop at the rear and forecourt end of the church.
-  addUrbanStreet('x',-196,39.6,83.5,7,'Cathedral rear link',{
+  // The east approach of the 1836 Upper Bridge: from the bridge head at the
+  // river to the quay walk and Pearse Street, running behind the close.
+  addUrbanStreet('x',-196,32.6,90.5,7,'Upper Bridge approach',{
     id:'cathedral-rear-link',laneHalf:2.75,footpathMaterial:'concrete paving',footpathColor:'#aaa69c',
-    source:'Illustrative junction connection around the cathedral footprint',confidence:'illustrative urban connection'
+    source:'Illustrative approach aligning the documented Upper Bridge (NIAH 31204104) with the quay walk',confidence:'illustrative urban connection'
   });
   addUrbanStreet('x',-80,39.6,83.5,7,'Cathedral forecourt link',{
     id:'cathedral-forecourt-link',laneHalf:2.75,footpathMaterial:'concrete paving',footpathColor:'#aaa69c',
@@ -1659,7 +1686,9 @@ function buildGround(){
   const cathedralRoad=STREET_SURFACES.find(st=>st.id==='cathedral-road');
   if(cathedralRoad)addPedestrianCrossing(cathedralRoad,-118,5);
   addPathRibbon([[34.8,-118],[36.65,-118]],1.8,'#aaa69c',GY+0.17,'cast concrete footpath');
-  addPathRibbon([[42.55,-118],[46.0,-118],[62.0,-118],[62.0,-123.2]],3.0,'#b4ad9d',GY+0.13,'stone pedestrian link');
+  addPathRibbon([[42.55,-118],[46.3,-118],[46.3,-149],[47.4,-149.6]],3.0,'#b4ad9d',GY+0.13,'stone pedestrian link');
+  // The south porch now faces the parking court across the close.
+  addPathRibbon([[62,-124.2],[62,-131],[68,-137.5],[72.15,-136.6]],2.0,'#aaa69c',GY+0.15,'path to the south porch');
   // A second pedestrian desire-line connects the Moy bridge approach to the quay.
   addPathRibbon([[34.6,-7.2],[37.4,-7.2],[40.0,-7.2]],2.0,'#aaa69c',GY+0.14,'bridge approach footpath');
 
@@ -1725,7 +1754,7 @@ function buildGround(){
   TB.box(42,0.06,74,99,GY+0.02,81,'#9a8a70');mapRect(78,44,120,118,'#9a8a70');
   TB.box(50,0.07,90,135,GY+0.02,195,'#3f5a35');mapRect(110,150,160,240,'#3f5a35');
   TB.box(34,0.07,100,-95,GY+0.02,90,'#3f5a35');mapRect(-112,40,-78,140,'#3f5a35');
-  TB.box(46,0.07,80,64,GY+0.02,-152,'#46603c');mapRect(41,-192,87,-112,'#46603c');
+  TB.box(68.5,0.07,76,78.75,GY+0.02,-150,'#46603c');mapRect(44.5,-188,113,-112,'#46603c');
   TB.box(13,0.08,22,35.5,GY+0.03,-118,'#9a8a70');
   // A lightly winding path gives the east-side green space a real pedestrian route.
   addPathRibbon([[116,164],[123,176],[132,188],[143,202],[151,222]],2.35,'#9b9688',GY+0.12,'park gravel path');
@@ -1753,7 +1782,7 @@ function buildGround(){
   roadGully(54.02,-112,false);roadGully(59.98,148,false);
   roadGully(-43.02,28,false);roadGully(-48.98,120,false);
   // A handful of non-repeating patch repairs break up the pristine asphalt.
-  [[56.0,-146,1.55,0.62],[58.0,54,1.15,0.46],[55.7,172,1.8,0.55],[-46.0,-88,1.35,0.5]].forEach(([x,z,w,d])=>{
+  [[40.0,-160,1.55,0.62],[58.0,54,1.15,0.46],[55.7,172,1.8,0.55],[-46.0,-88,1.35,0.5]].forEach(([x,z,w,d])=>{
     const y=groundYAt(x,z)+0.006;TB.box(w,0.009,d,x,y,z,'#383d39');
   });
 
@@ -1762,52 +1791,81 @@ function buildGround(){
   for(let z=-280;z<260;z+=52){TB.cyl(0.16,0.2,0.9,6,29.4,GY+0.45,z,'#2a2a24');TB.cyl(0.16,0.2,0.9,6,-29.4,GY+0.45,z+26,'#2a2a24');}
 }
 function buildBridge(){
+  // Lower Bridge (NIAH 31204105, dated 1835): four elliptical arches of
+  // coursed limestone with red-brick voussoirs, triangular cutwaters to the
+  // piers, stringcourses and parapet copings. Deck skeleton is unchanged.
   for(let i=0;i<16;i++){
     const x0=-40+i*5,xc=x0+2.5,yT=deckY(xc);
     TB.box(5.02,0.5,12,xc,yT-0.25,0,'#8a8478');
     col(x0,yT-0.5,-6,x0+5,yT,6,'bridge');
     TB.box(5.02,1.0,0.35,xc,yT+0.5,5.85,'#7a746a');TB.box(5.02,1.0,0.35,xc,yT+0.5,-5.85,'#7a746a');
     col(x0,yT,-6.05,x0+5,yT+1.0,-5.65,'parapet');col(x0,yT,5.65,x0+5,yT+1.0,6.05,'parapet');
+    TB.box(5.02,0.14,0.1,xc,yT+0.06,6.03,'#b9b4a8');TB.box(5.02,0.14,0.1,xc,yT+0.06,-6.03,'#b9b4a8');
+    TB.box(5.02,0.1,0.5,xc,yT+1.03,5.9,'#c4beb0');TB.box(5.02,0.1,0.5,xc,yT+1.03,-5.9,'#c4beb0');
   }
   // Bridge deck is split into a road lane and pedestrian margins; its profile
   // follows the existing arch rather than flattening the crossing.
-  const bridgeProfile=[
-    {o:-5.7,dy:0.12,color:'#9b968a'},
-    {o:-3.45,dy:0.12,color:'#b7b0a3'},
-    {o:-3.25,dy:0.12,color:'#716f68'},
-    {o:-3.25,dy:0.02,color:'#454945'},
-    {o:-3.05,dy:0.02,color:'#414542'},
-    {o:0,dy:0.075,color:'#414542'},
-    {o:3.05,dy:0.02,color:'#454945'},
-    {o:3.25,dy:0.02,color:'#716f68'},
-    {o:3.25,dy:0.12,color:'#b7b0a3'},
-    {o:3.45,dy:0.12,color:'#9b968a'},
-    {o:5.7,dy:0.12,color:'#9b968a'}
-  ];
   addProfileRun('x',0,-40,40,bridgeProfile,0,deckY);
   mapRect(-40,-3.05,40,3.05,'#414542');
-  [-20,0,20].forEach(x=>{TB.box(3,3.8,12.4,x,0.5,0,'#6a6a5e');col(x-1.5,-1.4,-6.2,x+1.5,2.4,6.2,'pier');});
+  [-20,0,20].forEach(x=>{
+    TB.box(3,3.8,12.4,x,0.5,0,'#6a6a5e');col(x-1.5,-1.4,-6.2,x+1.5,2.4,6.2,'pier');
+    TB.cyl(1.9,1.9,3.8,3,x,0.5,7.15,'#9a9488');
+    TB.cyl(1.9,1.9,3.8,3,x,0.5,-7.15,'#9a9488',Math.PI);
+  });
   [-30,-10,10,30].forEach(xs=>{
     for(let k=0;k<8;k++){const th=Math.PI*(k+0.5)/8;
-      TB.box(1.5,0.7,12.2,xs+Math.cos(th)*8.6,2.35+Math.sin(th)*1.75,0,'#7a746a',0,th-Math.PI/2);}
+      TB.box(1.5,0.7,12.2,xs+Math.cos(th)*8.6,2.35+Math.sin(th)*1.75,0,k%2?'#8a5a48':'#7d4f40',0,th-Math.PI/2);}
   });
+  addSign('LOWER BRIDGE · 1835',-36.5,deckY(-36.5)+2.0,6.4,0,5,'#5a2820','#f3e9d6');
   spudSpots.push([8,deckY(8)+1.4,5.85]);
   lamp(-38,7.2);lamp(38,-7.2);
 }
+function buildUpperBridge(){
+  // Upper Bridge (NIAH 31204104, dated 1836): five arches in sparrow-pecked
+  // limestone — no brick dressings — with slender piers and small cutwaters.
+  // Documented river order: Lower Bridge, cathedral, Upper Bridge, weir.
+  for(let i=0;i<19;i++){
+    const x0=-38+i*4,xc=x0+2,yT=deckYU(xc);
+    TB.box(4.02,0.5,12,xc,yT-0.25,-196,'#8a8478');
+    col(x0,yT-0.5,-202,x0+4,yT,-190,'bridge');
+    TB.box(4.02,1.0,0.35,xc,yT+0.5,-190.15,'#7a746a');TB.box(4.02,1.0,0.35,xc,yT+0.5,-201.85,'#7a746a');
+    col(x0,yT,-202.05,x0+4,yT+1.0,-201.65,'parapet');col(x0,yT,-190.35,x0+4,yT+1.0,-189.95,'parapet');
+    TB.box(4.02,0.1,0.5,xc,yT+1.03,-190.1,'#c4beb0');TB.box(4.02,0.1,0.5,xc,yT+1.03,-201.9,'#c4beb0');
+  }
+  addProfileRun('x',-196,-38,38,bridgeProfile,0,deckYU);
+  mapRect(-38,-199,38,-193,'#414542');
+  [-22.8,-7.6,7.6,22.8].forEach(x=>{
+    TB.box(2.2,3.2,12.4,x,0.4,-196,'#6a6a5e');col(x-1.1,-1.2,-202.2,x+1.1,2.0,-189.8,'pier');
+    TB.cyl(1.3,1.3,3.2,3,x,0.4,-189.1,'#9a9488');
+    TB.cyl(1.3,1.3,3.2,3,x,0.4,-202.9,'#9a9488',Math.PI);
+  });
+  [-30.4,-15.2,0,15.2,30.4].forEach(xs=>{
+    for(let k=0;k<8;k++){const th=Math.PI*(k+0.5)/8;
+      TB.box(1.5,0.7,12.2,xs+Math.cos(th)*6.8,2.3+Math.sin(th)*1.6,-196,'#7a746a',0,th-Math.PI/2);}
+  });
+  spudSpots.push([-8,deckYU(-8)+1.4,-190.15]);
+  lamp(-34,-189.8);lamp(34,-202.2);
+}
 function buildWeir(){
-  TB.box(55,1.1,3,0,0.55,-85,'#7a746a');col(-27.5,0,-86.5,27.5,1.1,-83.5,'weir');
-  TB.box(55,0.7,2,0,0.35,-87.5,'#6a6a5e');col(-27.5,0,-88.5,27.5,0.7,-86.5,'weir');
-  TB.box(55,0.35,2,0,0.175,-89.5,'#5a5a50');col(-27.5,0,-90.5,27.5,0.35,-88.5,'weir');
-  mapRect(-27.5,-86.5,27.5,-83.5,'#c8d8d4');
-  spudSpots.push([-6,1.6,-85]);
+  // Relocated upstream of the Upper Bridge so the documented river order
+  // holds: Lower Bridge — cathedral — Upper Bridge — Salmon Weir.
+  TB.box(55,1.1,3,0,0.55,-245,'#7a746a');col(-27.5,0,-246.5,27.5,1.1,-243.5,'weir');
+  TB.box(55,0.7,2,0,0.35,-247.5,'#6a6a5e');col(-27.5,0,-248.5,27.5,0.7,-246.5,'weir');
+  TB.box(55,0.35,2,0,0.175,-249.5,'#5a5a50');col(-27.5,0,-250.5,27.5,0.35,-248.5,'weir');
+  mapRect(-27.5,-246.5,27.5,-243.5,'#c8d8d4');
+  spudSpots.push([-6,1.6,-245]);
 }
 function buildCathedral(){
   // Metric reconstruction informed by the NIAH description and the Qwen companion model.
   // Local axis: west entrance faces +z; the nave and chancel run towards -z.
-  // The town layout remains indicative rather than georeferenced.
+  // The model is yawed -90° so the documented relationship holds: the west
+  // front (tower, spire and entrance) faces the river and Cathedral Road,
+  // with the nave axis perpendicular to the Moy (Irish grid: the church axis
+  // runs roughly WNW-ESE, the river SSW-NNE).
   const root=new THREE.Group();
   root.name='St Muredach’s Cathedral — cruciform metric model';
-  root.position.set(62,GY,-133.2);
+  root.position.set(56.65,GY,-150);
+  root.rotation.y=-Math.PI/2;
   SC.add(root);
 
   let seed=31204113;
@@ -2282,31 +2340,32 @@ function buildCathedral(){
 
   // Ground collision follows the actual masses rather than one oversized rectangle.
   // This keeps the side approaches, forecourt and the area beside the south porch playable.
-  const wx=62,wz=-133.2;
-  col(wx-4.55,GY,wz-.1,wx+4.55,GY+24.5,wz+8.65,'cathedral-tower');
-  col(wx-8.55,GY,wz-36.3,wx+8.55,GY+6.8,wz+.55,'cathedral-nave');
-  col(wx-4.7,GY+6.6,wz-36.3,wx+4.7,GY+11.2,wz+.55,'cathedral-clerestory');
-  col(wx-5.0,GY+11.1,wz-36.5,wx+5.0,GY+14.35,wz+.7,'cathedral-roof');
-  for(const side of[-1,1]){
-    col(wx+side*8.2,GY,wz-37.1,wx+side*16.6,GY+12.0,wz-28.9,'cathedral-transept');
-    col(wx+side*5.9,GY,wz-45.2,wx+side*11.5,GY+8.8,wz-35.8,'cathedral-chapel');
-  }
-  col(wx+8.1,GY,wz-17.5,wx+11.8,GY+6.3,wz-13.5,'cathedral-porch');
-  col(wx-5.9,GY,wz-45.2,wx+5.9,GY+12.0,wz-35.8,'cathedral-chancel');
-  // The minimap uses a cruciform footprint rather than the former rectangular block.
-  mapRect(wx-4.55,wz-.1,wx+4.55,wz+8.65,'#b8a88d');
-  mapRect(wx-8.55,wz-36.3,wx+8.55,wz+.55,'#b8a88d');
-  mapRect(wx-16.6,wz-37.1,wx-8.2,wz-28.9,'#b8a88d');
-  mapRect(wx+8.2,wz-37.1,wx+16.6,wz-28.9,'#b8a88d');
-  mapRect(wx-5.9,wz-45.2,wx+5.9,wz-35.8,'#b8a88d');
-  mapRect(wx-11.5,wz-45.2,wx-5.9,wz-35.8,'#b8a88d');
-  mapRect(wx+5.9,wz-45.2,wx+11.5,wz-35.8,'#b8a88d');
-  mapRect(wx+8.1,wz-17.5,wx+11.8,wz-13.5,'#b8a88d');
-  spudSpots.push([50.6,GY+1.3,-156]);
-  addSign('ST MUREDACH\'S',52.8,GY+4.6,-146,-Math.PI/2,6,'#2a2018','#ffcf6e');
-  lamp(42,-116);lamp(42,-188);
-  // Trees are kept outside the corrected transept footprint.
-  [[47.5,-188],[92,-186],[91,-118],[47,-140]].forEach(([x,z])=>treeSpots.push([x,z,rand()*.25+.8]));
+  // World-space collision follows the rotated masses (west front to the river).
+  col(48.0,GY,-154.55,56.75,GY+24.5,-145.45,'cathedral-tower');
+  col(56.1,GY,-158.55,92.95,GY+6.8,-141.45,'cathedral-nave');
+  col(56.1,GY+6.6,-154.7,92.95,GY+11.2,-145.3,'cathedral-clerestory');
+  col(55.95,GY+11.1,-155.0,93.15,GY+14.35,-145.0,'cathedral-roof');
+  col(85.55,GY,-166.6,93.75,GY+12.0,-158.2,'cathedral-transept');
+  col(85.55,GY,-141.8,93.75,GY+12.0,-133.4,'cathedral-transept');
+  col(92.45,GY,-161.5,101.85,GY+8.8,-155.9,'cathedral-chapel');
+  col(92.45,GY,-144.1,101.85,GY+8.8,-138.5,'cathedral-chapel');
+  col(70.15,GY,-141.9,74.15,GY+6.3,-138.2,'cathedral-porch');
+  col(92.45,GY,-155.9,101.85,GY+12.0,-144.1,'cathedral-chancel');
+  // The minimap uses a rotated cruciform footprint rather than a rectangular block.
+  mapRect(48.0,-154.55,56.75,-145.45,'#b8a88d');
+  mapRect(56.1,-158.55,92.95,-141.45,'#b8a88d');
+  mapRect(85.55,-166.6,93.75,-158.2,'#b8a88d');
+  mapRect(85.55,-141.8,93.75,-133.4,'#b8a88d');
+  mapRect(92.45,-155.9,101.85,-144.1,'#b8a88d');
+  mapRect(92.45,-161.5,101.85,-155.9,'#b8a88d');
+  mapRect(92.45,-144.1,101.85,-138.5,'#b8a88d');
+  mapRect(70.15,-141.9,74.15,-138.2,'#b8a88d');
+  spudSpots.push([46.5,GY+1.3,-150]);
+  spudSpots.push([72.15,GY+6.45,-140.05]);
+  addSign('ST MUREDACH\'S',73,GY+4.6,-128.5,0,6,'#2a2018','#ffcf6e');
+  lamp(43.4,-116);lamp(43.4,-188);
+  // Trees are kept outside the rotated footprint and off the riverside path.
+  [[47.5,-188],[92,-186],[91,-118],[51,-128]].forEach(([x,z])=>treeSpots.push([x,z,rand()*.25+.8]));
   // Mature tree lines along both quays, kept clear of steps, the bridge,
   // the weir and the crossing links (photographed riverside character;
   // positions are model estimates).
@@ -2541,10 +2600,11 @@ let feathers,splashes,sparkles;
 
 /* ================= landmarks ================= */
 const LANDMARKS=[
-  {id:'cathedral',name:'St Muredach\'s Cathedral',ga:'Ardeaglais Mhuireadhaigh',x:62,z:-155,r:30,fact:'Work began in 1827. The limestone Gothic Revival cathedral has a cruciform plan: a four-bay nave, transepts, chancel and flanking chapels. The three-stage west tower and broach spire were added later.',dim:'≈54 m model length · cruciform plan · tower and spire ≈56 m'},
+  {id:'cathedral',name:'St Muredach\'s Cathedral',ga:'Ardeaglais Mhuireadhaigh',x:75,z:-150,r:35,fact:'Work began in 1827. The limestone Gothic Revival cathedral has a cruciform plan: a four-bay nave, transepts, chancel and flanking chapels. Its west front of tower and spire faces the river and Cathedral Road, as in the real town.',dim:'≈54 m model length · cruciform plan · tower and spire ≈56 m'},
   {id:'abbey',name:'Augustinian Abbey Ruins',ga:'Mainstir na nAgaistínigh',x:50,z:-180,r:12,fact:'Roofless abbey ruins in the cathedral close — medieval masonry standing as the 1827 church\'s quiet older neighbour.',dim:'ruined church ≈ 20 m'},
-  {id:'bridge',name:'Moy Bridge',ga:'Droichead na Muaidhe',x:0,z:0,r:24,fact:'The town\'s stone crossing over the salmon river — four arches, and the best place in Mayo to watch the water go by.',dim:'span ≈ 80 m · deck ≈ 12 m'},
-  {id:'ridge',name:'The Ridge Pool',ga:'An Ridge',x:0,z:-85,r:24,fact:'One of the Moy\'s most famous salmon beats. The weir steps roar after rain, and the fish leap here on their way upstream.',dim:'weir ≈ 55 m across'},
+  {id:'bridge',name:'Lower Bridge',ga:'Droichead na Muaidhe',x:0,z:0,r:24,fact:'The town\'s 1835 crossing of the Moy: four elliptical arches in coursed limestone with red-brick voussoirs, triangular cutwaters and stringcourses (NIAH 31204105). Still the best place in Mayo to watch the water go by.',dim:'four elliptical arches · span ≈ 80 m · deck ≈ 12 m'},
+  {id:'upperbridge',name:'Upper Bridge',ga:'An Droichead Uachtarach',x:0,z:-196,r:18,fact:'The 1836 five-arch crossing upstream of the cathedral, in sparrow-pecked limestone without brick dressings (NIAH 31204104). It links the quays to the west bank beyond the cathedral close.',dim:'five arches · span ≈ 76 m'},
+  {id:'ridge',name:'The Ridge Pool',ga:'An Ridge',x:0,z:-245,r:24,fact:'One of the Moy\'s most famous salmon beats. The weir steps roar after rain, and the fish leap here on their way upstream.',dim:'weir ≈ 55 m across'},
   {id:'clarke',name:'Jackie Clarke Collection',ga:'Bailiúchán Jackie Clarke',x:44,z:61,r:20,fact:'A Pearse Street townhouse holding over 100,000 items of Irish history — one man\'s lifetime of collecting.',dim:'frontage ≈ 30 m'},
   {id:'humbert',name:'Humbert Monument',ga:'Leacht Humbert',x:35.5,z:-118,r:14,fact:'Marks the 1798 French landing under General Humbert, when the Republic of Connacht briefly lived.',dim:'obelisk ≈ 8 m'},
   {id:'icehouse',name:'The Ice House',ga:'An Teach Oighir',x:-42,z:-168,r:24,fact:'An 18th-century salmon ice store on the west quay, now a hotel with a glass wing over the water.',dim:'warehouse ≈ 36 m'},
@@ -2723,7 +2783,7 @@ function buildSalmon(){
 /* pedestrians */
 const peds=[];
 function buildPeds(){
-  const paths=[[[33,-100],[33,150]],[[53.3,-150],[53.3,180]],[[84,50],[112,50],[112,110],[84,110]],[[-33,-120],[-33,120]],[[120,160],[150,220]],[[62.5,-120],[62.5,-180]]];
+  const paths=[[[33,-100],[33,150]],[[53.3,-128],[53.3,180]],[[84,50],[112,50],[112,110],[84,110]],[[-33,-120],[-33,120]],[[120,160],[150,220]],[[46.5,-120],[46.5,-184]]];
   const coats=[0xc86858,0x5a7a9a,0x7a9a6a,0xb08a5a,0x8a6a9a,0xd8d0c0];
   for(let i=0;i<12;i++){
     const g=new THREE.Group();
@@ -3217,8 +3277,8 @@ function stepGame(dt){
     if(salmon.next<=0){
       salmon.active=true;salmon.t=0;salmon.x0=rnd(-15,15);
       salmon.mesh.visible=true;
-      salmon.rings[0].t=0;salmon.rings[0].m.position.set(salmon.x0,0.1,-88);
-      splashes.burst(salmon.x0,0.3,-88,16,2,4.5,new THREE.Color(0xcfe8e4));
+      salmon.rings[0].t=0;salmon.rings[0].m.position.set(salmon.x0,0.1,-248);
+      splashes.burst(salmon.x0,0.3,-248,16,2,4.5,new THREE.Color(0xcfe8e4));
       sfx.splash();
       $('photoBtn').classList.add('cue');
       if(!S.salmonToast){S.salmonToast=true;toast('A salmon leaps at the weir! Press P to freeze it in frame.','sky',4600);}
@@ -3229,11 +3289,11 @@ function stepGame(dt){
     if(t>=1){
       salmon.active=false;salmon.next=rnd(6,12);salmon.mesh.visible=false;
       $('photoBtn').classList.remove('cue');
-      salmon.rings[1].t=0;salmon.rings[1].m.position.set(salmon.x0,0.1,-92);
-      splashes.burst(salmon.x0,0.3,-92,12,2,3.5,new THREE.Color(0xcfe8e4));
+      salmon.rings[1].t=0;salmon.rings[1].m.position.set(salmon.x0,0.1,-252);
+      splashes.burst(salmon.x0,0.3,-252,12,2,3.5,new THREE.Color(0xcfe8e4));
     }else{
       const h=3.4,y=4*h*t*(1-t);
-      salmon.mesh.position.set(salmon.x0+Math.sin(t*3)*0.5,y+0.2,-88-t*4);
+      salmon.mesh.position.set(salmon.x0+Math.sin(t*3)*0.5,y+0.2,-248-t*4);
       salmon.mesh.rotation.x=-(0.9-t*1.8);
       salmon.mesh.rotation.z=Math.sin(t*9)*0.25;
     }
@@ -3330,7 +3390,7 @@ function buildMapBase(){
   // pond
   x.fillStyle='#1f6f74';x.beginPath();x.arc(X(-84),Z(90),9*sx,0,6.29);x.fill();
   // weir
-  x.fillStyle='#c8d8d4';x.fillRect(X(-HW),Z(-86.5),55*sx,3*sz);
+  x.fillStyle='#c8d8d4';x.fillRect(X(-HW),Z(-246.5),55*sx,3*sz);
 }
 function drawMap(ctx,w,h,crop,detailed){
   const sx=mapBase.width/(MAPX2-MAPX1),sz=mapBase.height/(MAPZ2-MAPZ1);
@@ -3737,7 +3797,7 @@ function wire(){
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(r));
 const STEPS=[
   ['Charting the Moy…',()=>{buildGround();}],
-  ['Arching the bridge…',()=>{buildBridge();buildWeir();}],
+  ['Arching the bridge…',()=>{buildBridge();buildWeir();buildUpperBridge();}],
   ['Streaming the quays & Pearse Street…',()=>{buildTown();}],
   ['Raising St Muredach\'s…',()=>{buildCathedral();buildAbbey();buildHumbert();buildJackieClarke();}],
   ['Chilling the Ice House…',()=>{buildIceHouse();}],
