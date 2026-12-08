@@ -59,19 +59,18 @@ Compass convention: −z runs upstream (roughly NNE), so the Lower Bridge lies d
 ## Repository layout
 
 ```
-index.html                     The game — world, rendering, audio, UI (single file)
-puka_assets.js                 Street & riverside prop/creature pack, wired into the game
+index.html                     The game — world, rendering, audio, UI, and the inlined street-prop pack (single file)
 docs/pearse-street-register.md Dimensioned reference register for the Pearse Street corridor
 ```
 
-### puka_assets.js
+### The inlined prop pack
 
-A drop-in library of ~130 curated props and creatures across nine districts (Emmet Street quay, cathedral promenade, Pearse Street, Cathedral Road, market square, east park, west green, Belleek, Ridge Pool). In this repo it is already wired in:
+A library of ~130 curated props and creatures across nine districts (Emmet Street quay, cathedral promenade, Pearse Street, Cathedral Road, market square, east park, west green, Belleek, Ridge Pool), embedded in `index.html` so the game stays a single self-contained file. It is wired in:
 
 - a `STEPS` build stage (`Furnishing the streets…`) calls `PukaAssets.applyLayout('all')` before the town batches are built;
 - `stepGame(dt)` calls `PukaAssets.update(dt)` for creature animation and interactions.
 
-Geometry is pushed into the game's own vertex-colour batches, colliders into `COLL` (with tags, so tag-aware collision applies), and each prop registers a pin via `mapRect()` so everything shows on the minimap and the M-map screen. Spud anchors are only created when explicitly requested, keeping the twelve-spud task intact. The file also runs standalone (its own fallback batches) if loaded outside the game — see the header comment in `puka_assets.js` for the full API (`build`, `scatter`, `applyLayout`, `update`, `configure`).
+Geometry is pushed into the game's own vertex-colour batches, colliders into `COLL` (with tags, so tag-aware collision applies), and each prop registers a pin via `mapRect()` so everything shows on the minimap and the M-map screen. Spud anchors are only created when explicitly requested, keeping the twelve-spud task intact. The pack still supports standalone use (its own fallback batches) if extracted — see its header comment inside `index.html` for the full API (`build`, `scatter`, `applyLayout`, `update`, `configure`).
 
 ## Documentation conventions
 
