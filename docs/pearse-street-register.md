@@ -25,9 +25,12 @@
 | S2 | **Ballina Flood Relief Scheme — Architectural Conservation Report** (Mayo CC / consult.mayo.ie) | Quayside typologies (ashlar, coping, railings, steps); street materials (Cathedral Road cast in-situ concrete + integral kerbing; Clare St / Bachelors Walk cast concrete); historic centre predominantly 3–4 storey Georgian/Victorian | [D] |
 | S3 | **Road Traffic (Marking of Roads) / Irish road traffic regulations** | Double yellow lines: two permitted arrangements, ≈50 mm or ≈100 mm line widths with matching gaps; zebra stripes ≈500–715 mm wide | [D] |
 | S4 | **NTA Cycle Design Manual** kerb interface distinctions | Kerb type vocabulary (raised / dropped / flush / historic stone); not to be misapplied as universal upstand values | [D] |
-| S5 | **NIAH / Buildings of Ireland, Reg. No. 31204113** — Saint Muredach's Catholic Cathedral, Cathedral Road, Abbeyhalfquarter (surveyed 12/12/2008; rating National) | Cathedral plan, date sequence, materials, attribution — see §4. NIAH records **no metric dimensions** | [D] |
-| S6 | Secondary popular/parish sources (mayo-ireland.ie; northmayo.ie; ICN 2025; Wikipedia) | Spire completion 1855 to designs of J.J. McCarthy; "spire rising approximately 46 m (150 ft)" (ICN) | [D] for events; **[unverified]** for the 46 m figure |
-| S7 | Model-internal claims: "about 185 ft for tower and spire, reported in 1860" (v2 `userData`); standalone viewer table 53.4 m / 24.0 m | — | **[unverified]** — the NIAH quotation of *Dublin Builder* 1860, p.313 praises the tower and spire but does **not** state 185 ft. Origin of the 185 ft figure not yet traced |
+| S5 | **NIAH / Buildings of Ireland, Reg. No. 31204113** — Saint Muredach's Catholic Cathedral, Cathedral Road, Abbeyhalfquarter (surveyed 12/12/2008; rating National) | Cathedral plan, date sequence, materials, attribution — see §4. The building entry itself records **no metric dimensions**; the height figure comes via S9 | [D] |
+| S6 | Secondary popular/parish sources (mayo-ireland.ie; northmayo.ie; Wikipedia; Geograph) | Spire completed mid-1850s (1855 commonly given; **1859** per S10) to designs of J.J. McCarthy | [D] for events; dates vary between sources |
+| S7 | Model-internal claims: standalone viewer table 53.4 m length / 24.0 m spire / 8.4 m tower; v2 geometry (spire base 24.0 m + spire 30.5 m, total ≈56.2 m) | — | **[M] model values**, not evidence. The standalone's 24.0 m spire is **rejected** — contradicted by S9 |
+| S9 | **NIAH, *An Introduction to the Architectural Heritage of County Mayo*** (buildingsofireland.ie/app/uploads/2019/10/Mayo.pdf), quoting *Dublin Builder* 1860 | "[the *Dublin Builder*] (1860) later mentioned that 'a beautiful tower and spire **about 185 feet high** was built a few years since by Mr. Canning, a local builder, after designs by [James Joseph McCarthy (1817–82)]'" | **[D]** — the 1860 primary text, as republished by NIAH, states the height |
+| S10 | **Dictionary of Irish Architects** (Irish Architectural Archive, dia.ie), entry "CANNING, –" | "CO. MAYO, BALLINA, CATHEDRAL OF ST MUIREDACH (RC) — Date: 1859 — Nature: **New spire built by Canning**" (refs *DB* 1, 1 Feb 1859, 22; 2, 1 Apr 1860, 232; *B* 18, 11 Aug 1860, 512) | **[D]** — corroborates S9's builder and the spire campaign |
+| S11 | **MOVEIT Ballina, Group submission to the Draft Ballina Local Transport Plan** (consult.mayo.ie, submission myo-c91-ltp1-38) | "**Narrow footpaths in places (e.g. Lower Pearse St)** or paths with excess signage and street furniture also compromise accessibility"; "footpaths of **inadequate width** and ... a lack of drop kerbs"; "Cobbled surfaces on Pearse St while aesthetically appealing are unsuitable for wheelchair users" | **[D]** qualitative — no metric widths |
 | S8 | Photographic references (Heritage Week "Built in Stone" walk; Geograph Pearse St / Bachelors Walk; user's brief images) | Surface character (cobbles, wide paving, bollards, trees), 3–4 storey frontages | [D] for character; [O] for positions |
 
 ---
@@ -42,7 +45,7 @@ Corridor in game coordinates: centreline `x=57`, `z −260 … 200` (north-west 
 |----|---------|------------------|---------------------------|------------|-------------|
 | PS-01 | Overall corridor | Original game map footprint 14 m retained | `half:7` (14 m) | approximate | Keep until LTP drawings per-segment obtained |
 | PS-02 | Carriageway | **S1: ≈5.5 m** | `laneHalf:2.75` → 5.5 m, cambered (dy 0.025 edge → 0.095 crown) | **documented (width) / approximate (camber)** | Camber is a convention, not measured |
-| PS-03 | Footpaths | **S1: 2.5–5 m** grouped | 4.07 m each side (kerb line ±2.93 → edge ±7), symmetric | approximate | **[O]** real footpaths are asymmetric in places (S8); per-segment widths needed |
+| PS-03 | Footpaths | **S1: 2.5–5 m** grouped; **S11: footpaths "narrow ... in places (e.g. Lower Pearse St)" and "of inadequate width"** | 4.07 m each side (kerb line ±2.93 → edge ±7), symmetric | documented (range + qualitative narrowing) / approximate (model value) | **[O]** per-segment metric widths; S11 confirms Lower Pearse St (segments D–F) is the narrow end — a candidate to reduce below 4.07 m once a metric or scaled measurement exists. LTP PDF could not be machine-read (mayo.ie blocks automated access); user-supplied cross-section pages required |
 | PS-04 | Footpath surface | S8: stone setts / wide pedestrian paving documented on Pearse St | `footpathMaterial:'stone setts'`, `#aaa69c`, full length | approximate | **[O]** cobble vs sett vs concrete segment mapping (see PS-11) |
 | PS-05 | Kerb | S4: kerb types vary; S2 granite kerbs recommended (not existing everywhere) | Uniform granite kerb, 160 mm reveal (`kerbTop=lane+0.18`, dy 0.16) | approximate | **[O]** register of kerb types per segment; S2 distinguishes historic stone kerb |
 | PS-06 | Parking | **S1: ≈2.5 m where present**; S1 + brief: arrangements vary; pedestrianisation **proposed**, not existing | `parkingBands:[]` — deliberately empty | correct (no invention) | **[O]** verified parking segment schedule required before any bay is modelled |
@@ -66,7 +69,7 @@ Corridor in game coordinates: centreline `x=57`, `z −260 … 200` (north-west 
 
 ### 2.3 Pearse Street — open decisions (blockers to "final")
 
-1. **[O]** Footpath widths per segment (S1 gives 2.5–5 m grouped only) — need LTP drawings or scaled Street View/Geograph.
+1. **[O]** Footpath widths per segment — S1 gives 2.5–5 m grouped and S11 confirms qualitative narrowing toward Lower Pearse St, but **no metric per-segment figure is documented**. Need LTP cross-section drawings (PDF exists but blocks automated fetch — supply manually) or scaled Street View/Geograph measurement.
 2. **[O]** Parking/loading band schedule → fills `parkingBands` (2.5 m reference where present).
 3. **[O]** Cobble/sett/concrete segment map from S8 photographs.
 4. **[O]** Kerb-type register (conventional / dropped / crossover / historic stone) per segment.
@@ -97,30 +100,29 @@ From **S5 (NIAH Reg. 31204113)**, quoted/restructured:
 - Cruciform plan: **four-bay double-height nave** → **single-bay (single-bay deep) double-height transepts** centred on **single-bay double-height chancel** to crossing (east), with **single-bay double-height flanking chapels**.
 - **Single-bay three-stage tower to the entrance (west) front, square plan, supporting octagonal spire.**
 - **"Sparrow pecked" surface finish** with sheer limestone dressings; pointed ("Later English" Gothic) openings; **obelisk-topped pinnacles** embellishing the roofline; elaborate East Window.
-- Design attributed to **Dominick Madden (d. 1837)** of Galway; tower & spire after designs by **J.J. McCarthy** (*Dublin Builder* 1860, 313 — quoted by NIAH **without a height figure**).
+- Design attributed to **Dominick Madden (d. 1837)** of Galway; **tower and spire together "about 185 feet high", built by Mr. Canning, a local builder, after designs by J.J. McCarthy** — *Dublin Builder* 1860, as quoted in NIAH's Mayo county introduction (S9); spire campaign dated **1859** by the Dictionary of Irish Architects (S10).
 - Set in **relandscaped grounds**; adjacent Augustinian Abbey ruins (S6).
 
-> **Key register finding: NIAH provides the plan and the architectural character but records no metric dimensions.** Every metric height/length in circulation is therefore [M] or [unverified] until traced or measured.
+> **Key register finding: NIAH's building entry provides the plan and architectural character but no metric dimensions; the height evidence comes from the 1860 *Dublin Builder* text as republished in NIAH's Mayo introduction (S9), corroborated by the DIA Canning entry (S10).** Overall length remains photo-derived [M].
 
 ### 4.2 Dimension conflicts to resolve
 
-| Dimension | Standalone viewer (Qwen) | v2 reconstruction (current model) | ICN 2025 article | 185 ft claim (v2 `userData`) | Status |
-|-----------|--------------------------|-----------------------------------|------------------|------------------------------|--------|
+| Dimension | Standalone viewer (Qwen) | v2 reconstruction (current model) | ICN 2025 article | 185 ft claim (S9/S10) | Status |
+|-----------|--------------------------|-----------------------------------|------------------|----------------------|--------|
 | Overall length | 53.4 m | 53.9 m (measured from own boxes; was declared 54.5, corrected `4ebf343`) | — | — | **[O]** no documented metric exists anywhere; both figures are photo-derived estimates |
 | Nave width / transept span | — | ≈17.1 m / ≈33.2–34 m | — | — | **[O]** |
 | Tower | 8.4 m square, 23 m + spire | three-stage, square, clasping buttresses | — | — | Plan matches NIAH [D]; stage heights **[O]** |
-| Spire | 24.0 m | 30.5 m on a 24.0 m base | **"rising approximately 46 m (150 ft)"** | — | **Conflict.** The 46 m and 24 m/30.5 m claims cannot all be true |
-| Total height | ≈48.4 m | ≈56.2 m | — | ≈185 ft (56.4 m) "reported in 1860" | **[O]/[unverified].** Origin of the 185 ft figure not yet traced; the NIAH-quoted 1860 text contains no figure |
+| Spire | 24.0 m — **rejected** (contradicted by S9) | 30.5 m on a 24.0 m base [M] | "rising approximately 46 m (150 ft)" — **demoted to inaccurate secondary reading** (implies a tower+spire total far above the documented 185 ft) | Tower **and spire together about 185 ft (≈56.4 m)** — **[D]** per *Dublin Builder* 1860 (S9) | **Resolved at total-height level:** documented 185 ft covers the combined tower + spire; the split between base and spire stages remains [M] |
+| Total height | ≈48.4 m — **rejected** | ≈56.2 m | — | ≈56.4 m (185 ft) **[D]** | **Consistent.** Model ≈56.2 m is within ≈0.2 m of the documented 185 ft (56.39 m); retain the "approximate" qualifier — 185 ft is a rounded period figure |
 
-**Compatibility note:** 150 ft (45.7 m) spire + ~35 ft (10.7 m) tower would sum to ≈185 ft — so the ICN and 185 ft claims *could* describe the same building read two different ways; the standalone's 24 m spire is the outlier. This must be resolved by evidence, not averaged.
+**Resolution (closed 2026-12-08):** the 185 ft figure is no longer unverified — it is the *Dublin Builder*'s own 1860 wording, republished by NIAH (S9) and corroborated on the builder and date by the DIA Canning entry (S10). The ICN "spire alone ≈46 m / 150 ft" reading is incompatible with a 185 ft combined total unless the tower were under 11 m, and is demoted; the standalone's 24 m spire and ≈48.4 m total are rejected.
 
-**Resolution path (in order):**
-1. *Dublin Builder* 1860, p. 313 (the article NIAH cites) — check whether it states a height.
-2. McCarthy & Mulligan 2007 (cited by NIAH) — the monograph on Madden.
-3. Diocesan/parish histories (Killala) and 19th-c. newspaper reports of the 1855 spire completion.
-4. Photogrammetric comparison against the S8/Biden-visit photographs using the known doorway height as scale.
+**Remaining refinement path (optional, non-blocking):**
+1. McCarthy & Mulligan 2007 (cited by NIAH and DIA) — may yield exact metric or imperial stage heights.
+2. *Dublin Builder* 1 Feb 1859, 22 and 1 Apr 1860, 232 (the DIA-cited spire notices) — original articles.
+3. Photogrammetric comparison against the S8/Biden-visit photographs for the tower/spire split.
 
-**Interim rule for the model:** keep the v2 geometry (total ≈56.2 m) but the register flags it **provisional — unverified**; do not bake either number into captions without the "approximate" qualifier.
+**Model rule (upgraded from interim):** the v2 geometry (total ≈56.2 m) is **consistent with the documented ≈56.4 m** and may be presented as such; keep the word "approximate" in any caption because 185 ft is a rounded period figure. The 24.0 m base + 30.5 m spire split stays [M] until source 1–3 above resolves it.
 
 ### 4.3 Placement
 
@@ -147,5 +149,7 @@ From **S5 (NIAH Reg. 31204113)**, quoted/restructured:
 |------|--------|-----------|
 | 2026-12-08 | Register created; cathedral relocated wx 62→82; length metadata 54.5→53.9; markings + dropped-kerb crossing added; bank/verge and planter defects fixed | This register §2, §4.3; merge report |
 | 2026-12-08 | 185 ft and 46 m spire claims recorded as conflicting/unverified; NIAH identified as plan-only authority | §4.1–4.2 |
+| 2026-12-08 | **Spire height closed [D]:** 185 ft (≈56.4 m) for tower + spire traced to *Dublin Builder* 1860 as republished in NIAH's *Introduction to the Architectural Heritage of County Mayo* (new source S9); corroborated by Dictionary of Irish Architects Canning entry — "New spire built by Canning", 1859 (new source S10). ICN 46 m demoted; standalone 24.0 m spire and ≈48.4 m total rejected. Model total ≈56.2 m confirmed consistent | §4.2; S9, S10 |
+| 2026-12-08 | **Footpath widths partially closed:** LTP grouped range 2.5–5 m retained as [D]; MOVEIT Ballina consultation submission added as S11 — qualitative [D] evidence that footpaths are "narrow ... in places (e.g. Lower Pearse St)" and "of inadequate width". Per-segment metric widths remain [O]; LTP PDF blocks automated fetch — manual supply needed | §2.1 PS-03; §2.3 item 1; S11 |
 
 *Next register sections queued: Cathedral Road, Emmet Street & quays, Clare Street/Bachelors Walk, Belleek Road (priorities per consolidated brief §3).*
