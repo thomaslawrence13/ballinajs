@@ -1542,7 +1542,7 @@ function buildGround(){
   }
   if(pearse){
     const c=pearse.centre,lane=pearse.laneHalf;
-    const segs=[[-252,-41],[-25,8.5],[19.5,119.5],[134.5,192]];
+    const segs=[[-252,-41],[-25,-1.6],[30,119.5],[134.5,192]];
     for(const [z1,z2] of segs){
       for(let z=z1;z<z2;z+=4){
         const z2b=Math.min(z2,z+4);
@@ -1555,6 +1555,24 @@ function buildGround(){
     }
     for(let x=c-2.7;x+0.6<=c+lane-0.05;x+=1.2){
       surfaceQuad(x,12.7,x+0.6,15.3,0.006,'#e6e1d1');
+    }
+    // Zebra approach zigzags: 100 mm slanted marks along both kerbs on each
+    // approach, with the double-yellow runs pulled back clear of them.
+    const markQuad=(pts,lift,color)=>{
+      batchQuad(TB,pts.map(([x,z])=>{
+        const q=evaluateStreetSurface(pearse,x,z);
+        return [x,(q?q.height:GY)+lift,z];
+      }),color);
+    };
+    for(const [za,zb] of [[17.6,29.6],[-1.4,10.6]]){
+      const n=Math.floor((zb-za)/1.2);
+      for(let k=0;k<n;k++){
+        const z1=za+k*1.2,z2=z1+1.2,dx=(k%2?.26:-.26);
+        for(const s of [-1,1]){
+          const xc=c+s*(lane-0.42);
+          markQuad([[xc+dx-.05,z1],[xc+dx+.05,z1],[xc-dx+.05,z2],[xc-dx-.05,z2]],0.005,'#e6e1d1');
+        }
+      }
     }
   }
 
@@ -1874,7 +1892,11 @@ function buildCathedral(){
     box(w,h*.53,d,x,h*.265,z,stoneMat,part,ry);
     box(w*.82,h*.27,d*.82,x,h*.53+h*.135,z,stoneMat,part,ry);
     box(w*.64,h*.13,d*.64,x,h*.73,z,dressMat,part,ry);
-    const cap=add(new THREE.ConeGeometry(Math.max(w,d)*.58,1.0,4),dressMat,x,h*.79+.5,z,part,Math.PI/4);
+    // NIAH documents obelisk-topped pinnacles embellishing the roofline: a
+    // tapered square shaft finished with a small pyramidian, not a bare cone.
+    const pw=Math.max(w,d)*.58;
+    add(new THREE.CylinderGeometry(pw*.42,pw*.64,.60,4),dressMat,x,h*.79+.30,z,part,Math.PI/4);
+    const cap=add(new THREE.ConeGeometry(pw*.42,.26,4),dressMat,x,h*.79+.60+.13,z,part,Math.PI/4);
     for(let k=0;k<4;k++){
       const a=k*Math.PI/2+Math.PI/4;
       add(new THREE.SphereGeometry(.055,6,5),dressMat,x+Math.cos(a)*w*.22,h*.84+.56,z+Math.sin(a)*d*.22,part);
@@ -1904,7 +1926,8 @@ function buildCathedral(){
     box(1.25,8.1,1.25,bx,4.05,bz,stoneMat,'tower');
     box(1.08,7.8,1.08,bx,12,bz,stoneMat,'tower');
     box(.88,7.0,.88,bx,19.4,bz,dressMat,'tower');
-    add(new THREE.ConeGeometry(.72,1.6,4),dressMat,bx,23.75,bz,'tower',Math.PI/4);
+    add(new THREE.CylinderGeometry(.34,.54,1.2,4),dressMat,bx,23.85,bz,'tower',Math.PI/4);
+    add(new THREE.ConeGeometry(.34,.30,4),dressMat,bx,24.60,bz,'tower',Math.PI/4);
   }
   // Battlemented parapet with raised merlons and pinnacle caps.
   box(8.75,.7,.42,0,23.35,8.42,dressMat,'tower');
@@ -2118,7 +2141,7 @@ function buildCathedral(){
   addSign('ST MUREDACH\'S',72.8,GY+4.6,-146,-Math.PI/2,6,'#2a2018','#ffcf6e');
   lamp(67,-116);lamp(67,-188);
   // Trees are kept outside the corrected transept footprint.
-  [[60,-186],[96,-186],[97,-118],[60,-140]].forEach(([x,z])=>treeSpots.push([x,z,rand()*.25+.8]));
+  [[60,-186],[94,-190.5],[97,-118],[60,-140]].forEach(([x,z])=>treeSpots.push([x,z,rand()*.25+.8]));
   root.userData={
     landmark:'cathedral',modelScale:'1 unit = 1 metre',
     approximateOverallLength:53.9,approxOverallWidth:34.0,approxOverallHeight:56.2,
@@ -2126,6 +2149,32 @@ function buildCathedral(){
     historicalHeightReference:'tower and spire together about 185 ft (56.4 m) \u2014 Dublin Builder 1860, quoted in NIAH Introduction to the Architectural Heritage of County Mayo; corroborated by Dictionary of Irish Architects (Canning, spire 1859)',
     meshCount:meshList.length
   };
+}
+function buildAbbey(){
+  // Roofless Augustinian abbey ruins in the cathedral close (documented as
+  // adjacent in NIAH/popular sources; extent and fragment heights are model
+  // estimates in weathered ashlar, deliberately lower than the 1827 church).
+  const ashlar='#8f887b',ashlar2='#847d70';
+  const southZ=-187.8;
+  // South range with a broken three-light east window.
+  TB.box(4.4,2.7,.62,93.7,GY+1.35,southZ,ashlar);
+  TB.box(3.0,2.15,.62,100.5,GY+1.075,southZ,ashlar2);
+  TB.box(3.3,.30,.62,97.55,GY+1.02,southZ,ashlar);
+  TB.box(3.3,.42,.62,97.55,GY+2.14,southZ,ashlar);
+  TB.box(.14,1.12,.14,97.55,GY+1.58,southZ,ashlar2);
+  TB.box(.14,1.12,.14,96.75,GY+1.58,southZ,ashlar2);
+  TB.box(.14,1.12,.14,98.35,GY+1.58,southZ,ashlar2);
+  // East wall ruined to a descending profile.
+  TB.box(.62,2.35,2.4,101.55,GY+1.175,-186.3,ashlar);
+  TB.box(.62,1.55,2.2,101.55,GY+.775,-183.7,ashlar2);
+  TB.box(.62,.85,2.0,101.55,GY+.425,-181.3,ashlar);
+  // North return and a fallen rubble scatter.
+  TB.box(2.6,1.3,.62,100.25,GY+.65,-179.9,ashlar2);
+  [[94.6,GY+.14,-185.9,.5],[95.4,GY+.10,-184.8,.38],[96.3,GY+.12,-186.4,.30],[100.9,GY+.11,-180.9,.42]].forEach(([x,y,z,r])=>TB.box(r*2,r,r*1.4,x,y,z,'#7e776a'));
+  col(91.5,GY,southZ-.31,102.0,GY+2.7,southZ+.31,'abbey-wall');
+  col(101.2,GY,-187.8,102.0,GY+2.35,-180.2,'abbey-wall');
+  col(98.9,GY,-180.2,101.6,GY+1.3,-179.6,'abbey-wall');
+  mapRect(91.5,southZ-.4,102.2,-179.5,'#9a8f7c');
 }
 function buildHumbert(){
   TB.box(2.6,1,2.6,35.5,GY+0.5,-118,'#8a8478');
@@ -2229,6 +2278,18 @@ function buildTown(){
   spudSpots.push([-80,GY+1.6,96]);
   // street planters
   [[52.4,-60],[52.4,90],[52.4,160],[-49.2,-60],[-49.2,130],[99,44]].forEach(([x,z])=>{const py=groundYAt(x,z);treeSpots.push([x,z,0.7]);TB.box(1.4,0.5,1.4,x,py+0.25,z,'#6a6a5e');});
+  // Cast-iron bollards flanking the zebra approaches and the Market Square
+  // mouth (documented furniture type; positions are model estimates).
+  const bollard=(x,z)=>{
+    const py=groundYAt(x,z);
+    TB.cyl(0.10,0.115,0.78,8,x,py+0.39,z,'#274032');
+    TB.cyl(0.062,0.062,0.05,8,x,py+0.805,z,'#8a937e');
+    col(x-0.13,py,z-0.13,x+0.13,py+0.78,z+0.13,'bollard');
+  };
+  [[53.9,17.8],[60.1,17.8],[53.9,10.4],[60.1,10.4],[60.1,124],[53.9,-40]].forEach(([x,z])=>bollard(x,z));
+  // Street trees on the Pearse Street footpaths (documented street trees;
+  // positions are model estimates, kept clear of lamps, planters and junctions).
+  [[62.9,-78],[62.9,58],[62.9,104],[62.9,168],[51.4,-98],[51.4,135]].forEach(([x,z])=>treeSpots.push([x,z,0.55]));
 }
 function buildTrees(){
   const n=treeSpots.length;
@@ -2241,11 +2302,11 @@ function buildTrees(){
   const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),SV=new THREE.Vector3();
   const greens=[0x3f6a35,0x4a7a3a,0x5a8a44,0x3a5a44,0x6a8a3a,0x8a7a30];
   treeSpots.forEach(([x,z,s],i)=>{
-    const th=2.2*s+1.2;
+    const th=2.2*s+1.2,gy=groundYAt(x,z);
     Q.setFromEuler(new THREE.Euler(0,rng()*6.28,0));
-    M.compose(V.set(x,GY+th,z),Q,SV.set(1,th,1));treesTrunk.setMatrixAt(i,M);
+    M.compose(V.set(x,gy+th,z),Q,SV.set(1,th,1));treesTrunk.setMatrixAt(i,M);
     const cr=1.6*s+0.8;
-    M.compose(V.set(x,GY+th+cr*0.7,z),Q,SV.set(cr,cr*rr(1,1.4),cr));treesCanopy.setMatrixAt(i,M);
+    M.compose(V.set(x,gy+th+cr*0.7,z),Q,SV.set(cr,cr*rr(1,1.4),cr));treesCanopy.setMatrixAt(i,M);
     treesCanopy.setColorAt(i,new THREE.Color(greens[(rng()*greens.length)|0]));
   });
   treesCanopy.castShadow=true;treesTrunk.castShadow=true;
@@ -2315,6 +2376,7 @@ const LANDMARKS=[
   {id:'ridge',name:'The Ridge Pool',ga:'An Ridge',x:0,z:-85,r:24,fact:'One of the Moy\'s most famous salmon beats. The weir steps roar after rain, and the fish leap here on their way upstream.',dim:'weir ≈ 55 m across'},
   {id:'clarke',name:'Jackie Clarke Collection',ga:'Bailiúchán Jackie Clarke',x:44,z:61,r:20,fact:'A Pearse Street townhouse holding over 100,000 items of Irish history — one man\'s lifetime of collecting.',dim:'frontage ≈ 30 m'},
   {id:'humbert',name:'Humbert Monument',ga:'Leacht Humbert',x:35.5,z:-118,r:14,fact:'Marks the 1798 French landing under General Humbert, when the Republic of Connacht briefly lived.',dim:'obelisk ≈ 8 m'},
+  {id:'abbey',name:'Augustinian Abbey Ruins',ga:'Mainstir na nAgaistínigh',x:97,z:-184,r:12,fact:'Roofless abbey ruins in the cathedral close — medieval masonry standing as the 1827 church\'s quiet older neighbour.',dim:'ruined church ≈ 20 m'},
   {id:'icehouse',name:'The Ice House',ga:'An Teach Oighir',x:-42,z:-168,r:24,fact:'An 18th-century salmon ice store on the west quay, now a hotel with a glass wing over the water.',dim:'warehouse ≈ 36 m'},
   {id:'fairy',name:'The Fairy Trail',ga:'Cosán na Sí',x:48,z:-330,r:16,fact:'Where the púca slipped into town — a ring of mushrooms and old stones on the Belleek path.',dim:'glade ≈ 14 m'},
   {id:'belleek',name:'Belleek Castle',ga:'Caisleán Béal Leice',x:80,z:-556,r:28,fact:'A 19th-century manor in the great Belleek woods. The real castle lies ≈ 1.9 km north — the reach is shortened here for play.',dim:'manor ≈ 34 m'}
@@ -2812,7 +2874,16 @@ function stepGame(dt){
   for(const b of boxes){
     if(py>=b.y2-0.02||py+0.9<=b.y1)continue;
     if(nx>b.x1-r&&nx<b.x2+r&&nz>b.z1-r&&nz<b.z2+r){
-      if(b.y2-py<=0.56&&P.grounded){P.pos.y=b.y2+0.001;continue;}
+      if(b.y2-py<=0.56&&P.grounded){
+        // Tag-aware step behaviour: kerbs, steps, thresholds and ride/crate
+        // tops are mountable; solid boundary tags are not, however low they sit.
+        const tg=b.tag||'';
+        if(!tg||!/^(parapet|wall|quay-wall|quay-railing|house|stall|monument|pier|turret|castle|lodge|wing|icehouse|jc|stump|cathedral-|abbey|bollard)/.test(tg)){
+          P.pos.y=b.y2+0.001;
+          if(b.y2-py>0.12){P.vel.x*=0.6;P.vel.z*=0.6;}
+          continue;
+        }
+      }
       const px1=nx-(b.x1-r),px2=(b.x2+r)-nx,pz1=nz-(b.z1-r),pz2=(b.z2+r)-nz;
       const m=Math.min(px1,px2,pz1,pz2);
       if(m===px1)nx=b.x1-r;else if(m===px2)nx=b.x2+r;else if(m===pz1)nz=b.z1-r;else nz=b.z2+r;
@@ -3498,7 +3569,7 @@ const STEPS=[
   ['Charting the Moy…',()=>{buildGround();}],
   ['Arching the bridge…',()=>{buildBridge();buildWeir();}],
   ['Streaming the quays & Pearse Street…',()=>{buildTown();}],
-  ['Raising St Muredach\'s…',()=>{buildCathedral();buildHumbert();buildJackieClarke();}],
+  ['Raising St Muredach\'s…',()=>{buildCathedral();buildAbbey();buildHumbert();buildJackieClarke();}],
   ['Chilling the Ice House…',()=>{buildIceHouse();}],
   ['Growing Belleek woods…',()=>{buildBelleek();buildTrees();}],
   ['Waking the ducks…',()=>{buildPuka();buildDucks();van=makeVan();car=makeCar();boat=makeBoat();raft=makeRaft();buildCrates();buildSpuds();buildPicnics();buildSalmon();buildPeds();}],
