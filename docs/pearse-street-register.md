@@ -1,0 +1,151 @@
+# Pearse Street Reference Register
+### PÚKA — Mischief on the Moy · Ballina, Co. Mayo
+**Status:** working register v1 · **Scope:** Pearse Street corridor + St Muredach's Cathedral siting and dimensions
+**Applies to:** `index.html` (merged baseline, commit `4ebf343`)
+
+---
+
+## 0. Authority rules
+
+1. Every dimension in this register is one of three things, and must be labelled as one:
+   - **[D] Documented** — traceable to a named source below. Quoted figures only.
+   - **[M] Model** — a value currently in the HTML. It is a decision, not evidence. It may repeat a [D] value, or adapt one, or fill a gap provisionally.
+   - **[O] Open** — no adequate source yet. **The coding model must not silently promote an [O] gap to a number.**
+2. Confidence labels: `documented`, `derived` (computed from documented figures), `approximate` (adapted to the stylised game map), `unverified` (secondary claim, not yet traced to origin).
+3. Proposed infrastructure (flood-relief glass walls, Cathedral Plaza, Pearse Street pedestrianisation) is recorded in a separate *proposed* column and never rendered as existing.
+4. Any change to a [D] row requires a new source, not a better-looking guess.
+
+---
+
+## 1. Source register
+
+| # | Source | Used for | Status |
+|---|--------|----------|--------|
+| S1 | Mayo County Council, **Ballina Local Transport Plan 2025** — town-centre existing-conditions cross-section (groups Pearse St with Burry St, Tone St, Emmet St, Cathedral Rd) | Carriageway ≈5.5 m; on-street parking ≈2.5 m *where present*; footpaths 2.5–5 m; discontinuous footpaths / abrupt terminations / parking hard-standing findings | [D] planning-level grouped figures, **not** per-street surveys |
+| S2 | **Ballina Flood Relief Scheme — Architectural Conservation Report** (Mayo CC / consult.mayo.ie) | Quayside typologies (ashlar, coping, railings, steps); street materials (Cathedral Road cast in-situ concrete + integral kerbing; Clare St / Bachelors Walk cast concrete); historic centre predominantly 3–4 storey Georgian/Victorian | [D] |
+| S3 | **Road Traffic (Marking of Roads) / Irish road traffic regulations** | Double yellow lines: two permitted arrangements, ≈50 mm or ≈100 mm line widths with matching gaps; zebra stripes ≈500–715 mm wide | [D] |
+| S4 | **NTA Cycle Design Manual** kerb interface distinctions | Kerb type vocabulary (raised / dropped / flush / historic stone); not to be misapplied as universal upstand values | [D] |
+| S5 | **NIAH / Buildings of Ireland, Reg. No. 31204113** — Saint Muredach's Catholic Cathedral, Cathedral Road, Abbeyhalfquarter (surveyed 12/12/2008; rating National) | Cathedral plan, date sequence, materials, attribution — see §4. NIAH records **no metric dimensions** | [D] |
+| S6 | Secondary popular/parish sources (mayo-ireland.ie; northmayo.ie; ICN 2025; Wikipedia) | Spire completion 1855 to designs of J.J. McCarthy; "spire rising approximately 46 m (150 ft)" (ICN) | [D] for events; **[unverified]** for the 46 m figure |
+| S7 | Model-internal claims: "about 185 ft for tower and spire, reported in 1860" (v2 `userData`); standalone viewer table 53.4 m / 24.0 m | — | **[unverified]** — the NIAH quotation of *Dublin Builder* 1860, p.313 praises the tower and spire but does **not** state 185 ft. Origin of the 185 ft figure not yet traced |
+| S8 | Photographic references (Heritage Week "Built in Stone" walk; Geograph Pearse St / Bachelors Walk; user's brief images) | Surface character (cobbles, wide paving, bollards, trees), 3–4 storey frontages | [D] for character; [O] for positions |
+
+---
+
+## 2. Pearse Street — corridor register
+
+Corridor in game coordinates: centreline `x=57`, `z −260 … 200` (north-west end toward Belleek/Ridge Pool, south-east toward Market Square). Total registered length ≈460 m of stylised map.
+
+### 2.1 Cross-section (town-centre type section)
+
+| ID | Element | Documented basis | Model value (`index.html`) | Confidence | Open action |
+|----|---------|------------------|---------------------------|------------|-------------|
+| PS-01 | Overall corridor | Original game map footprint 14 m retained | `half:7` (14 m) | approximate | Keep until LTP drawings per-segment obtained |
+| PS-02 | Carriageway | **S1: ≈5.5 m** | `laneHalf:2.75` → 5.5 m, cambered (dy 0.025 edge → 0.095 crown) | **documented (width) / approximate (camber)** | Camber is a convention, not measured |
+| PS-03 | Footpaths | **S1: 2.5–5 m** grouped | 4.07 m each side (kerb line ±2.93 → edge ±7), symmetric | approximate | **[O]** real footpaths are asymmetric in places (S8); per-segment widths needed |
+| PS-04 | Footpath surface | S8: stone setts / wide pedestrian paving documented on Pearse St | `footpathMaterial:'stone setts'`, `#aaa69c`, full length | approximate | **[O]** cobble vs sett vs concrete segment mapping (see PS-11) |
+| PS-05 | Kerb | S4: kerb types vary; S2 granite kerbs recommended (not existing everywhere) | Uniform granite kerb, 160 mm reveal (`kerbTop=lane+0.18`, dy 0.16) | approximate | **[O]** register of kerb types per segment; S2 distinguishes historic stone kerb |
+| PS-06 | Parking | **S1: ≈2.5 m where present**; S1 + brief: arrangements vary; pedestrianisation **proposed**, not existing | `parkingBands:[]` — deliberately empty | correct (no invention) | **[O]** verified parking segment schedule required before any bay is modelled |
+| PS-07 | Markings | **S3** | Double yellow: 100 mm lines, 100 mm gap, both kerbs, segments avoiding junctions/zebra; zebra: 600 mm stripes at z=14 | documented (dims) / approximate (locations) | Zebra location + zigzag approach markings **[O]** |
+| PS-08 | Crossing | — | z=14, dropped kerbs (≈30–45 mm upstand, 1.2 m ramps), `crossings:[14]` | approximate | **[O]** confirm real crossing location; second crossing candidate near Market Square |
+| PS-09 | Drainage | Brief: gullies follow actual gradients — no fixed spacing | Gullies at (54.02,−112), (59.98,148); covers at (55.1,−185), (58.2,82); patches at 4 spots | approximate | **[O]** map from photography / gradients |
+| PS-10 | Furniture | S8 | Lamps x=63.5 every 56 m; planters at (52.4,−60/90/160); benches on quays | approximate | **[O]** actual lamp/bollard/tree positions; bollards documented but not yet modelled on Pearse St |
+| PS-11 | Surface variation | S8: cobbled areas documented | Uniform asphalt + 4 patch repairs + trench detail | approximate | **[O]** cobble segment locations from S8 photos — currently **not** modelled |
+| PS-12 | Frontages | S2: predominantly 3–4 storey Georgian/Victorian | Commercial rows x 38–50 / 64–78, 3–4 floors in core (z −112…136), recessed shopfronts, blank fascia policy | documented (character) / approximate (individual buildings) | **[O]** real building-by-building heights, shopfront compositions |
+
+### 2.2 Segment schedule (z-ranges)
+
+| Segment | z-range | Interacts with | Notes |
+|---------|---------|----------------|-------|
+| A | −260 … −200 | Belleek-side approach junction zone | Open country edge north of built frontage |
+| B | −200 … −112 | **Cathedral close (east side)** | No east buildings (row gap); cathedral now east of corridor at wx=82; west frontage deliberately left open — see §4.3 |
+| C | −112 … −40 | Commercial core north | Rows both sides; covers/patches present |
+| D | −40 … 8.5 | Junction z=−33; zebra z=14 | Junction core (57,−33); crossing dropped-kerb zone 11.8…16.2 |
+| E | 8.5 … 119.5 | Junctions z=33, z=127; Market Square apron east (x 78–120, z 44–118) | Yellow lines resume 19.5…119.5 |
+| F | 119.5 … 200 | Commercial core south end | Yellow lines 134.5…192 |
+
+### 2.3 Pearse Street — open decisions (blockers to "final")
+
+1. **[O]** Footpath widths per segment (S1 gives 2.5–5 m grouped only) — need LTP drawings or scaled Street View/Geograph.
+2. **[O]** Parking/loading band schedule → fills `parkingBands` (2.5 m reference where present).
+3. **[O]** Cobble/sett/concrete segment map from S8 photographs.
+4. **[O]** Kerb-type register (conventional / dropped / crossover / historic stone) per segment.
+5. **[O]** Zebra + zigzag real location(s); second crossing decision.
+6. **[O]** Bollard, tree-pit, bench, sign positions.
+7. Remember: **pedestrianisation of Pearse Street / Market Square is a proposed LTP direction** — model as existing street; pedestrianised variant only as a separate future option.
+
+---
+
+## 3. Relationship to neighbouring registered surfaces
+
+| Interface | Model treatment | Authority status |
+|-----------|-----------------|------------------|
+| Quay walks (x 29.2–38.4 and −40.4…−29.2) | S2 material types documented; extents adapted; `confidence:'local material type documented; extents adapted to game map'` | documented character / approximate extents |
+| Cathedral Road | S2: cast in-situ concrete with **integral kerbing** — distinct from Pearse St stone setts | [D] type; [O] widths |
+| Belleek approach | Rural section: grass verge, gravel edge, no kerbs/markings; footpath termination **[O]** — must come from evidence, not woodland proximity | approximate |
+| Junctions | Cores derived from intersecting registered centre-lines (8 recorded, incl. (57,−33), (57,33), (57,127)) | derived |
+
+---
+
+## 4. St Muredach's Cathedral — dimensions and placement
+
+### 4.1 What the documents establish [D]
+
+From **S5 (NIAH Reg. 31204113)**, quoted/restructured:
+
+- Detached **six-bay double-height** Catholic cathedral, **built 1827–37; dated 1829; completed 1853–4**; renovated 1891–3; dedicated 1893; "restored" 1912; renovated 1931; sanctuary reordered 1970.
+- Cruciform plan: **four-bay double-height nave** → **single-bay (single-bay deep) double-height transepts** centred on **single-bay double-height chancel** to crossing (east), with **single-bay double-height flanking chapels**.
+- **Single-bay three-stage tower to the entrance (west) front, square plan, supporting octagonal spire.**
+- **"Sparrow pecked" surface finish** with sheer limestone dressings; pointed ("Later English" Gothic) openings; **obelisk-topped pinnacles** embellishing the roofline; elaborate East Window.
+- Design attributed to **Dominick Madden (d. 1837)** of Galway; tower & spire after designs by **J.J. McCarthy** (*Dublin Builder* 1860, 313 — quoted by NIAH **without a height figure**).
+- Set in **relandscaped grounds**; adjacent Augustinian Abbey ruins (S6).
+
+> **Key register finding: NIAH provides the plan and the architectural character but records no metric dimensions.** Every metric height/length in circulation is therefore [M] or [unverified] until traced or measured.
+
+### 4.2 Dimension conflicts to resolve
+
+| Dimension | Standalone viewer (Qwen) | v2 reconstruction (current model) | ICN 2025 article | 185 ft claim (v2 `userData`) | Status |
+|-----------|--------------------------|-----------------------------------|------------------|------------------------------|--------|
+| Overall length | 53.4 m | 53.9 m (measured from own boxes; was declared 54.5, corrected `4ebf343`) | — | — | **[O]** no documented metric exists anywhere; both figures are photo-derived estimates |
+| Nave width / transept span | — | ≈17.1 m / ≈33.2–34 m | — | — | **[O]** |
+| Tower | 8.4 m square, 23 m + spire | three-stage, square, clasping buttresses | — | — | Plan matches NIAH [D]; stage heights **[O]** |
+| Spire | 24.0 m | 30.5 m on a 24.0 m base | **"rising approximately 46 m (150 ft)"** | — | **Conflict.** The 46 m and 24 m/30.5 m claims cannot all be true |
+| Total height | ≈48.4 m | ≈56.2 m | — | ≈185 ft (56.4 m) "reported in 1860" | **[O]/[unverified].** Origin of the 185 ft figure not yet traced; the NIAH-quoted 1860 text contains no figure |
+
+**Compatibility note:** 150 ft (45.7 m) spire + ~35 ft (10.7 m) tower would sum to ≈185 ft — so the ICN and 185 ft claims *could* describe the same building read two different ways; the standalone's 24 m spire is the outlier. This must be resolved by evidence, not averaged.
+
+**Resolution path (in order):**
+1. *Dublin Builder* 1860, p. 313 (the article NIAH cites) — check whether it states a height.
+2. McCarthy & Mulligan 2007 (cited by NIAH) — the monograph on Madden.
+3. Diocesan/parish histories (Killala) and 19th-c. newspaper reports of the 1855 spire completion.
+4. Photogrammetric comparison against the S8/Biden-visit photographs using the known doorway height as scale.
+
+**Interim rule for the model:** keep the v2 geometry (total ≈56.2 m) but the register flags it **provisional — unverified**; do not bake either number into captions without the "approximate" qualifier.
+
+### 4.3 Placement
+
+| Item | Decision / value | Status |
+|------|------------------|--------|
+| Real-world relation | Cathedral on the **east bank** of the Moy (townland Abbeyhalfquarter), west front (tower/spire entrance front) addressed from the town side; Cathedral Road on its western/southern approach; Augustinian Abbey ruins adjacent | [D] location; **[O]** exact frontage relationship |
+| Model placement (current) | Root `(82, GY, −133.2)`; west face of nave x=73.45; transept tip x=65.4 — **clears the Pearse Street corridor (x 50–64) by ≥1.4 m**; close lawn x 65–103, z −192…−112; forecourt x 68–96, z −124.2…−112 | [M] — adopted in commit `4ebf343`, runtime-verified (no street/cathedral collision; probes recorded in the merge report) |
+| Siting rule | The game map is stylised (cf. the Belleek reach note in `LANDMARKS`). Authority = **topological relations** (cathedral east of Pearse Street; west front + forecourt facing the street; spire visible from bridge/quays/weir), not georeference | register decision |
+| Forecourt/Plaza | Existing: relandscaped grounds [D] + modelled forecourt [M]. **Cathedral Plaza raised ≈600 mm is a proposed S2 option** — future-version only | [D]/[M] split enforced |
+| **Not yet modelled** | Augustinian Abbey ruins adjacent to the cathedral (S6) — currently absent | **[O]** — candidate next addition; would strengthen the east-bank composition |
+
+### 4.4 QA views for the cathedral (per brief §8)
+
+- **Street level (1.6 m camera):** from Pearse Street east footpath at z≈−150 — check west front depth, plinth, west door, that no kerb/street geometry clips the transept.
+- **Elevated:** from (57, 45 m, z≈−150) — check cruciform massing against NIAH plan description; corridor width.
+- **Riverside:** from west quay opposite — spire silhouette against skyline (the canonical photograph; also the Biden-visit image set).
+- **Spire close:** for pinnacle detail — must read as **obelisk-topped** [D], not crocketed.
+
+---
+
+## 5. Change log
+
+| Date | Change | Authority |
+|------|--------|-----------|
+| 2026-12-08 | Register created; cathedral relocated wx 62→82; length metadata 54.5→53.9; markings + dropped-kerb crossing added; bank/verge and planter defects fixed | This register §2, §4.3; merge report |
+| 2026-12-08 | 185 ft and 46 m spire claims recorded as conflicting/unverified; NIAH identified as plan-only authority | §4.1–4.2 |
+
+*Next register sections queued: Cathedral Road, Emmet Street & quays, Clare Street/Bachelors Walk, Belleek Road (priorities per consolidated brief §3).*
