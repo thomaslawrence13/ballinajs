@@ -2918,10 +2918,27 @@ function buildHumbert(){
 }
 function buildJackieClarke(){
   const x1=38,x2=50,z1=46,z2=76,h=12;
-  TB.box(12,h,30,44,GY+h/2,61,'#e8d8a8');
-  TB.box(12.6,0.7,30.6,44,GY+h+0.35,61,'#c8b888');
+  // Former Provincial Bank (OSM: architect Thomas Manly Deane, 1881, three storeys): a formal
+  // three-storey ashlar frontage — plinth, quoins, string courses, framed bays, cornice and
+  // balustraded parapet. Stone colour and ornament are model estimates [M].
+  const jcStone='#d6cdb6',jcDress='#b9b09a';
+  TB.box(12,h,30,44,GY+h/2,61,jcStone);
+  TB.box(.5,1.0,30.5,37.78,GY+.5,61,'#8f887b');
+  for(const qz of[46.3,75.7])for(let q=0;q<12;q++)TB.box(.18,.9,q%2?.55:.85,37.93,GY+1.45+q*.95,qz+(qz<60?1:-1)*((q%2?.55:.85)/2-.3),jcDress);
+  for(const sy of[4.0,8.0])TB.box(.28,.3,30.4,37.86,GY+sy,61,jcDress);
+  TB.box(.8,.45,30.9,37.6,GY+h-.2,61,jcDress);
+  TB.box(.3,.95,30.4,37.85,GY+h+.55,61,jcDress);
+  for(let b=0;b<31;b++)TB.box(.14,.7,.16,37.72,GY+h+.5,46.3+b*.98,'#c9c0aa');
+  TB.box(12.6,0.3,30.6,44,GY+h+1.05,61,'#c8b888');
   col(x1,GY,z1,x2,GY+h,z2,'jc');mapRect(x1,z1,x2,z2,'#d8b850','landmark');
-  for(let f=0;f<3;f++)for(let k=0;k<5;k++)GB.plane(1.2,2.2,37.94,GY+2+f*3.4,50+k*5.6,f===2?'#ffcf6e':'#ffe09a',-Math.PI/2);
+  for(let f=0;f<3;f++)for(let k=0;k<5;k++){
+    const wy=GY+2+f*4.0,wz=50+k*5.6;
+    GB.plane(1.2,f===0?2.6:2.2,37.94,wy,wz,f===2?'#ffcf6e':'#ffe09a',-Math.PI/2);
+    TB.box(.2,.3,1.9,37.9,wy+(f===0?1.5:1.3),wz,jcDress);
+    TB.box(.3,.16,1.9,37.85,wy-(f===0?1.4:1.2),wz,jcDress);
+    for(const dz of[-.7,.7])TB.box(.16,f===0?2.6:2.2,.16,37.92,wy,wz+dz,jcDress);
+    if(f===0)TB.box(.24,.22,.5,37.88,wy+1.7,wz,jcDress);
+  }
   TB.box(0.3,3,2,37.9,GY+1.5,61,'#2a4a3a');
   TB.prism(3,1.2,3.4,37.6,GY+3.1,61,'#c8b888',Math.PI/2);
   addSign('JACKIE CLARKE COLLECTION',37.8,GY+4.4,61,-Math.PI/2,9,'#2a4a3a','#f3e9d6');
