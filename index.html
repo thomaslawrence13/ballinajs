@@ -2545,22 +2545,44 @@ function buildCathedral(){
   // a clear pedestrian route from Cathedral Road to the west entrance.
   TB.box(31.5,.08,6.2,62,GY+.04,-121.0,'#aaa69c');
   // Asphalt parking court; the white bay lines are individual markings, not walls.
-  TB.box(28.0,.07,16.0,62,GY+.035,-109.0,'#444844');
-  for(let i=0;i<=10;i++){
-    const x=48.2+i*2.76;
-    TB.box(.055,.014,7.2,x,GY+.078,-112.1,'#deddd3');
-  }
+  // Model extension (reference photo shows a larger court): the court runs 13.5 m
+  // further east, past the mid planter island, with the same single bank of bays.
+  TB.box(41.5,.07,16.0,68.75,GY+.035,-109.0,'#444844');
+  const bayX=[];
+  for(let i=0;i<=10;i++)bayX.push(48.2+i*2.76);
+  for(let i=0;i<5;i++)bayX.push(77.6+i*2.76);
+  bayX.forEach(x=>TB.box(.055,.014,7.2,x,GY+.078,-112.1,'#deddd3'));
   TB.box(27.8,.014,.055,62,GY+.078,-115.7,'#deddd3');
   TB.box(27.8,.014,.055,62,GY+.078,-108.5,'#deddd3');
+  TB.box(13.1,.014,.055,82.9,GY+.078,-115.7,'#deddd3');
+  TB.box(13.1,.014,.055,82.9,GY+.078,-108.5,'#deddd3');
+  // Worn asphalt: a darker, patched bay row and a lighter aisle, so the court isn't one flat tone.
+  TB.box(41.2,.004,7.0,68.75,GY+.072,-112.1,'#3f433f');
+  TB.box(41.2,.004,5.2,68.75,GY+.072,-104.4,'#4a4e4a');
   // Kerbed ends and a short planted edge soften the asphalt against the street.
   TB.box(.20,.20,16.3,47.95,GY+.10,-109.0,'#9c978b');
-  TB.box(.20,.20,16.3,76.05,GY+.10,-109.0,'#9c978b');
-  TB.box(28.2,.18,.20,62,GY+.09,-100.9,'#9c978b');
+  TB.box(.20,.20,16.3,89.65,GY+.10,-109.0,'#9c978b');
+  TB.box(42.0,.18,.20,68.75,GY+.09,-100.9,'#9c978b');
+  // Parked cars (model): deterministic occupancy, nose-in, kept off the shared RNG.
+  const carCols=['#8a2f2a','#2f4a6a','#c9c9c2','#3a3d3b','#6a6f72','#b8b2a0','#2a5a4a'];
+  for(let k=0;k<bayX.length;k++){
+    if(k===10||k===14)continue; // no bay across the island gap or beyond the end kerb
+    const h=((k*37+11)*2654435761>>>0)%100;
+    if(h<42)continue;
+    const cx=bayX[k]+2.76/2,cz=-112.1,cc=carCols[h%carCols.length];
+    TB.box(1.72,.62,4.2,cx,GY+.07+.46,cz,cc);
+    TB.box(1.54,.5,2.3,cx,GY+.07+1.0,cz+.15,cc);
+    TB.box(1.56,.38,2.1,cx,GY+.07+1.02,cz+.15,'#27343a');
+    for(const wx of[-.78,.78])for(const wz of[-1.3,1.3])TB.push(new THREE.CylinderGeometry(.31,.31,.2,8),cx+wx,GY+.07+.31,cz+wz,'#1a1a18',0,Math.PI/2);
+    col(cx-.88,GY,cz-2.1,cx+.88,GY+1.35,cz+2.1,'parked');
+    mapRect(cx-.88,cz-2.1,cx+.88,cz+2.1,'#3a3d3b');
+  }
   TB.box(31.5,.15,.22,62,GY+.075,-124.0,'#77776f');
   // Low granite planters and modest street trees frame the outer parking bays.
   TB.box(1.15,.42,5.4,47.7,GY+.21,-105.0,'#8f8b80');
   TB.box(1.15,.42,5.4,76.3,GY+.21,-105.0,'#8f8b80');
-  treeSpots.push([47.7,-105.0,.82],[76.3,-105.0,.82]);
+  TB.box(1.15,.42,5.4,89.0,GY+.21,-105.0,'#8f8b80');
+  treeSpots.push([47.7,-105.0,.82],[76.3,-105.0,.82],[89.0,-105.0,.8]);
   // The marked bays are separated from the pedestrian entrance path by a clear apron.
 
   // Ground collision follows the actual masses rather than one oversized rectangle.
@@ -2745,7 +2767,25 @@ function buildTown(){
   // positions are model estimates, kept clear of lamps, planters and junctions).
   [[62.9,-78],[62.9,58],[62.9,104],[62.9,168],[51.4,-60],[51.4,135]].forEach(([x,z])=>treeSpots.push([x,z,0.55]));
 }
+function quayInfillTrees(){
+  // Model estimate: the reference aerial shows a regular tree line along the east quay and
+  // Cathedral Road; existing spots are ~90 m apart. Fill between them, clear of lamps (every
+  // 48 m from z=-192), benches, the two cross streets, the quay steps and the spawn.
+  const lampZ=[],benchZ=[-30,60,150],have=treeSpots.filter(t=>t[0]===30).map(t=>t[1]);
+  for(let z=-192;z<=192;z+=48)lampZ.push(z);
+  const out=[];
+  for(let z=-196;z<=24;z+=14){
+    const clear=a=>a.every(v=>Math.abs(z-v)>5);
+    if(!clear(lampZ)||!clear(benchZ)||!clear(have))continue;
+    if(Math.abs(z+33)<9||Math.abs(z-33)<9||Math.abs(z+118)<5||Math.abs(z+18)<5)continue;
+    out.push([30.0,z,0.8+((z*7919)&3)*0.07]);
+  }
+  return out;
+}
 function buildTrees(){
+  const baseN=treeSpots.length;
+  treeSpots.push(...quayInfillTrees());
+  const xr=mulberry32(77031);
   const n=treeSpots.length;
   const cg=new THREE.IcosahedronGeometry(1,0);
   const cm=new THREE.MeshStandardMaterial({flatShading:true,roughness:0.95});
@@ -2757,11 +2797,12 @@ function buildTrees(){
   const greens=[0x3f6a35,0x4a7a3a,0x5a8a44,0x3a5a44,0x6a8a3a,0x8a7a30];
   treeSpots.forEach(([x,z,s],i)=>{
     const th=2.2*s+1.2,gy=groundYAt(x,z);
-    Q.setFromEuler(new THREE.Euler(0,rng()*6.28,0));
+    const R=i<baseN?rng:xr; // infill trees use their own stream so existing trees are unchanged
+    Q.setFromEuler(new THREE.Euler(0,R()*6.28,0));
     M.compose(V.set(x,gy+th,z),Q,SV.set(1,th,1));treesTrunk.setMatrixAt(i,M);
     const cr=1.6*s+0.8;
-    M.compose(V.set(x,gy+th+cr*0.7,z),Q,SV.set(cr,cr*rr(1,1.4),cr));treesCanopy.setMatrixAt(i,M);
-    treesCanopy.setColorAt(i,new THREE.Color(greens[(rng()*greens.length)|0]));
+    M.compose(V.set(x,gy+th+cr*0.7,z),Q,SV.set(cr,cr*(i<baseN?rr(1,1.4):1+0.4*xr()),cr));treesCanopy.setMatrixAt(i,M);
+    treesCanopy.setColorAt(i,new THREE.Color(greens[(R()*greens.length)|0]));
   });
   treesCanopy.castShadow=true;treesTrunk.castShadow=true;
   treesCanopy.instanceMatrix.needsUpdate=true;treesTrunk.instanceMatrix.needsUpdate=true;
