@@ -2085,6 +2085,14 @@ function buildGround(){
     });
     batchQuad(TB,pts,color);
   }
+  // Double yellow lines along the cathedral-side kerb of Cathedral Road.
+  if(cathedralRoad){
+    const c=cathedralRoad.centre!==undefined?cathedralRoad.centre:39.6,lane=cathedralRoad.laneHalf;
+    for(const [z1,z2] of[[-190,-122],[-114,-84]])for(let z=z1;z<z2;z+=4){
+      const zb=Math.min(z2,z+4);
+      for(const [o1,o2] of[[lane-.70,lane-.60],[lane-.50,lane-.40]])surfaceQuadOn(cathedralRoad,c+o1,z,c+o2,zb,.005,'#c9ab35');
+    }
+  }
   if(pearse){
     const c=pearse.centre,lane=pearse.laneHalf;
     const segs=[[-76,-41],[-25,-1.6],[30,119.5],[134.5,192]];
@@ -2761,9 +2769,32 @@ function buildCathedral(){
   // Kerbed ends and a short planted edge soften the asphalt against the street.
   TB.box(.20,.20,16.3,47.95,GY+.10,-109.0,'#9c978b');
   TB.box(.20,.20,16.3,89.65,GY+.10,-109.0,'#9c978b');
-  TB.box(42.0,.18,.20,68.75,GY+.09,-100.9,'#9c978b');
+  var carCols=['#8a2f2a','#2f4a6a','#c9c9c2','#3a3d3b','#6a6f72','#b8b2a0','#2a5a4a'];
+  // South kerb now only closes the bank-B gap east of the spur; bank B itself opens onto the aisle.
+  TB.box(13.65,.18,.20,82.825,GY+.09,-100.9,'#9c978b');
+  // Bank B (reference aerial: nose-to-nose double row): a second bay row south of the aisle, split by the access spur.
+  for(const [bx1,bx2] of[[47.95,58.0],[66.0,76.0]]){
+    TB.box(bx2-bx1,.07,7.4,(bx1+bx2)/2,GY+.035,-97.2,'#444844');
+    TB.box(bx2-bx1-.2,.004,7.0,(bx1+bx2)/2,GY+.072,-97.3,'#3f433f');
+    TB.box(bx2-bx1,.014,.055,(bx1+bx2)/2,GY+.078,-100.7,'#deddd3');
+    TB.box(bx2-bx1,.18,.20,(bx1+bx2)/2,GY+.09,-93.6,'#9c978b');
+  }
+  const bayB=[];
+  for(let i=0;i<=3;i++)bayB.push(48.2+i*2.76);
+  for(let i=0;i<=3;i++)bayB.push(66.2+i*2.76);
+  bayB.forEach(x=>TB.box(.055,.014,6.6,x,GY+.078,-97.3,'#deddd3'));
+  for(let k=0;k<bayB.length;k++){
+    const h=((k*53+29)*2654435761>>>0)%100;
+    if(h<45)continue;
+    const cx=bayB[k]+1.38,cz=-97.3,cc=carCols[h%carCols.length];
+    TB.box(1.72,.62,4.2,cx,GY+.07+.46,cz,cc);
+    TB.box(1.54,.5,2.3,cx,GY+.07+1.0,cz-.15,cc);
+    TB.box(1.56,.38,2.1,cx,GY+.07+1.02,cz-.15,'#27343a');
+    for(const wx of[-.78,.78])for(const wz of[-1.3,1.3])TB.push(new THREE.CylinderGeometry(.31,.31,.2,8),cx+wx,GY+.07+.31,cz+wz,'#1a1a18',0,Math.PI/2);
+    col(cx-.88,GY,cz-2.1,cx+.88,GY+1.35,cz+2.1,'parked');
+    mapRect(cx-.88,cz-2.1,cx+.88,cz+2.1,'#3a3d3b','prop');
+  }
   // Parked cars (model): deterministic occupancy, nose-in, kept off the shared RNG.
-  const carCols=['#8a2f2a','#2f4a6a','#c9c9c2','#3a3d3b','#6a6f72','#b8b2a0','#2a5a4a'];
   for(let k=0;k<bayX.length;k++){
     if(k===10||k===14)continue; // no bay across the island gap or beyond the end kerb
     const h=((k*37+11)*2654435761>>>0)%100;
@@ -2810,6 +2841,33 @@ function buildCathedral(){
   spudSpots.push([72.15,GY+6.45,-140.05]);
   addSign('ST MUREDACH\'S',73,GY+4.6,-128.5,0,6,'#2a2018','#ffcf6e');
   lamp(43.4,-116);lamp(43.4,-188);
+  // Close boundary (Street View, Oct 2024): low dark-grey stone wall topped with black iron
+  // railings, piers and a gate on the tower axis; flagpoles inside the close. Positions [M].
+  {
+    const wx=44.8,wallC='#5e605c',iron='#16181a';
+    const seg=(z1,z2)=>{
+      const L=z2-z1,zc=(z1+z2)/2;
+      TB.box(.46,.78,L,wx,GY+.39,zc,wallC);
+      TB.box(.56,.08,L,wx,GY+.8,zc,'#74766f');
+      TB.box(.04,.04,L,wx,GY+1.32,zc,iron);
+      TB.box(.04,.04,L,wx,GY+.95,zc,iron);
+      for(let z=z1+.1;z<=z2;z+=.16)TB.box(.025,.55,.025,wx,GY+1.08,z,iron);
+      for(let z=z1;z<=z2+.01;z+=2.4){
+        TB.box(.2,.62,.2,wx,GY+1.1,z,'#74766f');
+        TB.cone(.07,.18,4,wx,GY+1.5,z,iron);
+      }
+      col(wx-.25,GY,z1,wx+.25,GY+1.4,z2,'close-wall');
+      mapRect(wx-.25,z1,wx+.25,z2,'#5e605c','prop');
+    };
+    seg(-176,-151.6);seg(-148.4,-126);
+    for(const z of[-151.6,-148.4]){TB.box(.55,1.9,.55,wx,GY+.95,z,'#6a6c66');TB.box(.7,.12,.7,wx,GY+1.95,z,'#7d7f78');TB.cone(.14,.3,4,wx,GY+2.15,z,iron);}
+    TB.box(3.4,.05,2.4,46.5,GY+.045,-150,'#9c978b');
+    for(let i=0;i<6;i++){
+      const fz=-141+i*1.8;
+      TB.cyl(.04,.05,7.2,6,46.4,GY+3.6,fz,'#c8c9c6');
+      TB.push(new THREE.SphereGeometry(.09,6,5),46.4,GY+7.3,fz,'#d8b24a');
+    }
+  }
   // Trees are kept outside the rotated footprint and off the riverside path.
   [[47.5,-188],[92,-186],[91,-118],[51,-128]].forEach(([x,z])=>treeSpots.push([x,z,rand()*.25+.8]));
   // Mature tree lines along both quays, kept clear of steps, the bridge,
