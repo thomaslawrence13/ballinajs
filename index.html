@@ -1075,7 +1075,7 @@ function addSign(text,x,y,z,ry,w,bg='#1a2a24',fg='#f3e9d6'){
 
 /* ================= world build ================= */
 const GY=2.4,HW=27.5;
-const STREET_SURFACES=[],QUAY_WALKS=[],PATH_SURFACES=[],QUAY_STAIRS=[],JUNCTION_REGISTRY=[];
+const STREET_SURFACES=[],QUAY_WALKS=[],PATH_SURFACES=[],QUAY_STAIRS=[],JUNCTION_REGISTRY=[],JUNCTION_PLANS=[];
 function deckY(x){return GY+2.3*(1-Math.pow(Math.abs(x)/40,2));}
 function deckYU(x){return GY+2.1*(1-Math.pow(Math.abs(x)/38,2));}
 // Shared carriageway/footpath cross-section for both masonry bridges.
@@ -1202,16 +1202,84 @@ function effectiveBand(st,off,along,band){
 function evaluateStreetSurface(st,x,z){
   const along=st.axis==='z'?z:x,off=st.axis==='z'?x-st.centre:z-st.centre;
   if(along<st.start-1e-6||along>st.end+1e-6)return null;
+  const jp=junctionPlanAt(x,z);
+  if(jp){const jc=junctionClass(jp,x,z);
+    if(jc)return {height:GY+jc.dy+streetAlongGrade(st,along),material:jc.material,
+      color:jc.color,crossfall:0,offset:off,along,street:st};}
   const band=profileHeight(st,off);if(!band)return null;
   const eff=effectiveBand(st,off,along,band);
   return {height:GY+eff.dy+streetAlongGrade(st,along),material:eff.material,
     color:eff.color,crossfall:band.crossfall,offset:off,along,street:st};
 }
+// ---- Junction surfaces ----
+// A full crossing of two urban streets gets one plan. Inside its footprint (both
+// street widths) every point is classified once: carriageways run straight
+// through, footpath mouths drop to road level, and each corner block is rounded
+// by a kerb radius. Street quads are skipped there and rebuilt from this
+// classifier, so heights, materials and markings agree from either street.
+const JZ_CELL=0.25,JZ_KERB=0.16;
+function jzCrown(d,lane){return 0.025+0.07*Math.max(0,1-d/(lane-0.18));}
+function junctionPlanAt(x,z){
+  for(const P of JUNCTION_PLANS)
+    if(Math.abs(x-P.x)<=P.hA+1e-9&&Math.abs(z-P.z)<=P.hB+1e-9)return P;
+  return null;
+}
+function junctionClass(P,x,z){
+  const dx=Math.abs(x-P.x),dz=Math.abs(z-P.z);
+  if(dx>P.hA+1e-9||dz>P.hB+1e-9)return null;
+  const asphalt=P.A.asphaltColor||'#414542';
+  const inA=dx<=P.lA+1e-9,inB=dz<=P.lB+1e-9;
+  if(inA&&inB)return {dy:Math.max(jzCrown(dx,P.lA),jzCrown(dz,P.lB)),material:'asphalt carriageway',color:asphalt};
+  if(inA)return {dy:jzCrown(dx,P.lA),material:'asphalt carriageway',color:asphalt};
+  if(inB)return {dy:jzCrown(dz,P.lB),material:'asphalt carriageway',color:asphalt};
+  // Corner: u,v are distances beyond the two carriageway edges; the block corner is rounded with radius R.
+  const u=dx-P.lA,v=dz-P.lB,R=P.R;
+  if(u<R&&v<R&&(u-R)*(u-R)+(v-R)*(v-R)>R*R)return {dy:0.025,material:'asphalt carriageway',color:asphalt};
+  let edge;
+  if(u<R&&v<R)edge=R-Math.hypot(u-R,v-R);
+  else if(u<R)edge=u;
+  else if(v<R)edge=v;
+  else edge=Infinity;
+  if(edge<JZ_KERB)return {dy:0.16,material:'granite kerb top',color:P.A.kerbColor||'#b9b4a8'};
+  return {dy:0.205,material:P.A.footpathMaterial||'concrete paving',color:P.A.footpathColor||'#aaa69c'};
+}
+function buildJunctionSurface(P){
+  const n=Math.round(2*P.hA/JZ_CELL),m=Math.round(2*P.hB/JZ_CELL);
+  const cw=2*P.hA/n,ch=2*P.hB/m,x0=P.x-P.hA,z0=P.z-P.hB;
+  for(let i=0;i<n;i++)for(let k=0;k<m;k++){
+    const xa=x0+i*cw,xb=xa+cw,za=z0+k*ch,zb=za+ch;
+    const corners=[[xa,za],[xb,za],[xb,zb],[xa,zb]].map(([x,z])=>({x,z,c:junctionClass(P,x,z)}));
+    if(corners.some(q=>!q.c))continue;
+    const mid=junctionClass(P,(xa+xb)/2,(za+zb)/2);
+    let bat;
+    if(mid.material==='asphalt carriageway')bat=RB;
+    else if(mid.material==='granite kerb top')bat=TB;
+    else bat=roadBatchFor(P.A,{material:mid.material},{material:mid.material});
+    batchQuad(bat,corners.map(q=>[q.x,GY+q.c.dy,q.z]),mid.color);
+  }
+}
+function inJunctionFootprintAlong(st,m){
+  for(const P of JUNCTION_PLANS){
+    if(st===P.A&&Math.abs(m-P.z)<=P.hB)return true;
+    if(st===P.B&&Math.abs(m-P.x)<=P.hA)return true;
+  }
+  return false;
+}
 function streetGeometry(st){
   const p=st.profile,span=st.end-st.start;
   const steps=Math.max(1,Math.ceil(span/(st.sampleStep||2.4)));
-  for(let seg=0;seg<steps;seg++){
-    const aAlong=st.start+span*seg/steps,bAlong=st.start+span*(seg+1)/steps;
+  // Along-street cut points: regular steps plus the footprint edges of any junction
+  // this street passes through, so no quad straddles a junction boundary.
+  const cuts=[];
+  for(let s=0;s<=steps;s++)cuts.push(st.start+span*s/steps);
+  for(const P of JUNCTION_PLANS){
+    if(st===P.A)cuts.push(P.z-P.hB,P.z+P.hB);
+    else if(st===P.B)cuts.push(P.x-P.hA,P.x+P.hA);
+  }
+  const alongs=[...new Set(cuts.map(a=>Math.min(st.end,Math.max(st.start,a))))].sort((a,b)=>a-b);
+  for(let seg=0;seg+1<alongs.length;seg++){
+    const aAlong=alongs[seg],bAlong=alongs[seg+1];
+    if(bAlong-aAlong<1e-6||inJunctionFootprintAlong(st,(aAlong+bAlong)/2))continue;
     for(let i=0;i<p.length-1;i++){
       const a=p[i],b=p[i+1];let points;
       const ga=streetAlongGrade(st,aAlong),gb=streetAlongGrade(st,bAlong);
@@ -1236,6 +1304,7 @@ function addKerbJoints(st){
     for(const side of [-1,1]){
       const off=side*(st.laneHalf+0.10),x=st.axis==='z'?st.centre+off:along;
       const z=st.axis==='z'?along:st.centre+off;
+      if(junctionPlanAt(x,z))continue;
       const y=GY+0.168+streetAlongGrade(st,along);
       if(st.axis==='z')TB.box(0.145,0.012,0.014,x,y,z,'#89857b');
       else TB.box(0.014,0.012,0.145,x,y,z,'#89857b');
@@ -1291,7 +1360,8 @@ function addUrbanStreet(axis,centre,start,end,half,name,opts={}){
     crossings:Array.isArray(opts.crossings)?opts.crossings:[],
     gradeStart:opts.gradeStart||0,gradeEnd:opts.gradeEnd||0,source:opts.source||'Indicative street corridor; not a surveyed cross-section',
     confidence:opts.confidence||'approximate',sampleStep:opts.sampleStep||2.4};
-  st.profile=streetProfileUrban(st);streetGeometry(st);STREET_SURFACES.push(st);addKerbJoints(st);
+  // Geometry is built after every street exists, so junction plans can claim their footprints.
+  st.profile=streetProfileUrban(st);STREET_SURFACES.push(st);
   if(axis==='z')mapRect(centre-st.laneHalf,start,centre+st.laneHalf,end,st.asphaltColor);
   else mapRect(start,centre-st.laneHalf,end,centre+st.laneHalf,st.asphaltColor);
   return st;
@@ -1740,10 +1810,19 @@ function buildGround(){
       if(z>=stZ.start&&z<=stZ.end&&x>=stX.start&&x<=stX.end){
         const name=stZ.name+' / '+stX.name;
         JUNCTION_REGISTRY.push({x,z,name,source:'Derived from intersecting registered street centre-lines'});
-        addJunctionCore(stZ,stX,x,z);
+        const tol=1.5;
+        const full=z-stX.half>=stZ.start-tol&&z+stX.half<=stZ.end+tol&&x-stZ.half>=stX.start-tol&&x+stZ.half<=stX.end+tol;
+        if(full){
+          const P={x,z,A:stZ,B:stX,hA:stZ.half,hB:stX.half,lA:stZ.laneHalf,lB:stX.laneHalf,R:0};
+          P.R=Math.min(6,P.hA-P.lA,P.hB-P.lB);
+          JUNCTION_PLANS.push(P);
+        }else addJunctionCore(stZ,stX,x,z);
       }
     }
   }
+
+  for(const st of STREET_SURFACES){if(st.type==='urban'){streetGeometry(st);addKerbJoints(st);}}
+  for(const P of JUNCTION_PLANS)buildJunctionSurface(P);
 
   // A zebra crossing links the Cathedral Road footpath to the cathedral forecourt.
   // Tactile pads are placed at each kerb; the crossing is an indicative public-realm detail.
@@ -1761,6 +1840,7 @@ function buildGround(){
   const pearse=STREET_SURFACES.find(s=>s.id==='pearse-street');
   const pearseSouth=STREET_SURFACES.find(s=>s.id==='pearse-south');
   function surfaceQuadOn(st,xa,za,xb,zb,lift,color){
+    if(junctionPlanAt((xa+xb)/2,(za+zb)/2))return; // markings stop at junction footprints
     const pts=[[xa,0,za],[xb,0,za],[xb,0,zb],[xa,0,zb]].map(([x,_,z])=>{
       const q=evaluateStreetSurface(st,x,z);
       return [x,(q?q.height:GY)+lift,z];
@@ -1786,6 +1866,7 @@ function buildGround(){
     // Zebra approach zigzags: 100 mm slanted marks along both kerbs on each
     // approach, with the double-yellow runs pulled back clear of them.
     const markQuad=(pts,lift,color)=>{
+      if(junctionPlanAt(pts.reduce((s,p)=>s+p[0],0)/pts.length,pts.reduce((s,p)=>s+p[1],0)/pts.length))return;
       batchQuad(TB,pts.map(([x,z])=>{
         const q=evaluateStreetSurface(pearse,x,z);
         return [x,(q?q.height:GY)+lift,z];
@@ -1811,6 +1892,16 @@ function buildGround(){
           surfaceQuadOn(pearseSouth,c+s*o1,z,c+s*o2,z2b,0.005,'#c9ab35');
         }
       }
+    }
+  }
+
+  // Cathedral Road carries a white dashed centre line (street-view reference, Oct 2024).
+  // Dashes stop clear of the zebra at z=-118.
+  const cathedralLine=STREET_SURFACES.find(st=>st.id==='cathedral-road');
+  if(cathedralLine){
+    for(let z=cathedralLine.start+3;z<cathedralLine.end-3;z+=7.5){
+      if(Math.abs(z+1.5+118)<5)continue;
+      surfaceQuadOn(cathedralLine,cathedralLine.centre-0.07,z,cathedralLine.centre+0.07,z+3,0.006,'#e6e1d1');
     }
   }
 
