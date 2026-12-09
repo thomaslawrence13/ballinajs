@@ -1219,14 +1219,45 @@ function evaluateStreetSurface(st,x,z){
 // classifier, so heights, materials and markings agree from either street.
 const JZ_CELL=0.25,JZ_KERB=0.16;
 function jzCrown(d,lane){return 0.025+0.07*Math.max(0,1-d/(lane-0.18));}
+// A plan owns its footprint on the side where its street exists: both sides for a
+// full crossing, one side for a T (side = +1 or -1 along the through road's axis).
 function junctionPlanAt(x,z){
   for(const P of JUNCTION_PLANS)
-    if(Math.abs(x-P.x)<=P.hA+1e-9&&Math.abs(z-P.z)<=P.hB+1e-9)return P;
+    if(Math.abs(x-P.x)<=P.hA+1e-9&&Math.abs(z-P.z)<=P.hB+1e-9&&(!P.side||(z-P.z)*P.side>=-1e-9))return P;
   return null;
+}
+// Road-surface quad at a given height; used for markings and give-way arrows.
+function markRect(st,xa,za,xb,zb,color){
+  const pts=[[xa,za],[xb,za],[xb,zb],[xa,zb]];
+  batchQuad(TB,pts.map(([x,z])=>{const q=evaluateStreetSurface(st,x,z);return [x,(q?q.height:GY)+0.006,z];}),color);
+}
+function markPoly(st,pts,color){
+  const q=[...pts,pts[pts.length-1]];
+  batchQuad(TB,q.map(([x,z])=>{const h=evaluateStreetSurface(st,x,z);return [x,(h?h.height:GY)+0.006,z];}),color);
+}
+// Give-way markings. The narrower street gives way; on a tie the x-axis street gives
+// way at a crossing, and the side street gives way at a T. Priority is a modelling
+// assumption [M], not a surveyed regulation. Each approach has a dashed line 0.4 m
+// clear of the through footpath and two white give-way arrows, one per lane.
+function junctionGiveWay(P){
+  const G=P.side?P.A:(P.A.half<P.B.half?P.A:P.B);
+  const gx=G===P.B;
+  const through=gx?P.hA:P.hB;
+  const lane=gx?P.lB:P.lA;
+  const pt=(s,d,t)=>gx?[P.x+s*d,P.z+t]:[P.x+t,P.z+s*d];
+  for(const s of (P.side?[P.side]:[-1,1])){
+    const dl=through+0.4;
+    for(let t=-lane+0.1;t<lane-0.05;t+=1.0){
+      const t2=Math.min(lane,t+0.6),a=pt(s,dl-0.15,t),b=pt(s,dl+0.15,t2);
+      markRect(G,Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),'#e6e1d1');
+    }
+    for(const t of [-lane/2,lane/2])
+      markPoly(G,[pt(s,through+2.0,t-0.3),pt(s,through+2.0,t+0.3),pt(s,through+1.4,t)],'#e6e1d1');
+  }
 }
 function junctionClass(P,x,z){
   const dx=Math.abs(x-P.x),dz=Math.abs(z-P.z);
-  if(dx>P.hA+1e-9||dz>P.hB+1e-9)return null;
+  if(dx>P.hA+1e-9||dz>P.hB+1e-9||(P.side&&(z-P.z)*P.side<-1e-9))return null;
   const asphalt=P.A.asphaltColor||'#414542';
   const inA=dx<=P.lA+1e-9,inB=dz<=P.lB+1e-9;
   if(inA&&inB)return {dy:Math.max(jzCrown(dx,P.lA),jzCrown(dz,P.lB)),material:'asphalt carriageway',color:asphalt};
@@ -1258,13 +1289,6 @@ function buildJunctionSurface(P){
     batchQuad(bat,corners.map(q=>[q.x,GY+q.c.dy,q.z]),mid.color);
   }
 }
-function inJunctionFootprintAlong(st,m){
-  for(const P of JUNCTION_PLANS){
-    if(st===P.A&&Math.abs(m-P.z)<=P.hB)return true;
-    if(st===P.B&&Math.abs(m-P.x)<=P.hA)return true;
-  }
-  return false;
-}
 function streetGeometry(st){
   const p=st.profile,span=st.end-st.start;
   const steps=Math.max(1,Math.ceil(span/(st.sampleStep||2.4)));
@@ -1279,9 +1303,12 @@ function streetGeometry(st){
   const alongs=[...new Set(cuts.map(a=>Math.min(st.end,Math.max(st.start,a))))].sort((a,b)=>a-b);
   for(let seg=0;seg+1<alongs.length;seg++){
     const aAlong=alongs[seg],bAlong=alongs[seg+1];
-    if(bAlong-aAlong<1e-6||inJunctionFootprintAlong(st,(aAlong+bAlong)/2))continue;
+    if(bAlong-aAlong<1e-6)continue;
     for(let i=0;i<p.length-1;i++){
       const a=p[i],b=p[i+1];let points;
+      // Skip bands owned by a junction plan (bands never straddle offset 0 or a footprint edge).
+      const om=(a.o+b.o)/2,am=(aAlong+bAlong)/2;
+      if(junctionPlanAt(st.axis==='z'?st.centre+om:am,st.axis==='z'?am:st.centre+om))continue;
       const ga=streetAlongGrade(st,aAlong),gb=streetAlongGrade(st,bAlong);
       const eaA=effectiveBand(st,a.o,aAlong,a),eaB=effectiveBand(st,a.o,bAlong,a);
       const ebA=effectiveBand(st,b.o,aAlong,b),ebB=effectiveBand(st,b.o,bAlong,b);
@@ -1810,10 +1837,18 @@ function buildGround(){
       if(z>=stZ.start&&z<=stZ.end&&x>=stX.start&&x<=stX.end){
         const name=stZ.name+' / '+stX.name;
         JUNCTION_REGISTRY.push({x,z,name,source:'Derived from intersecting registered street centre-lines'});
+        // Full crossing: both streets run through. T: the z-axis street starts or ends at
+        // the through road's centre-line and covers one side of it.
         const tol=1.5;
-        const full=z-stX.half>=stZ.start-tol&&z+stX.half<=stZ.end+tol&&x-stZ.half>=stX.start-tol&&x+stZ.half<=stX.end+tol;
-        if(full){
-          const P={x,z,A:stZ,B:stX,hA:stZ.half,hB:stX.half,lA:stZ.laneHalf,lB:stX.laneHalf,R:0};
+        const throughCovers=x-stZ.half>=stX.start-tol&&x+stZ.half<=stX.end+tol;
+        const bothCover=z-stX.half>=stZ.start-tol&&z+stX.half<=stZ.end+tol;
+        let side=0;
+        if(throughCovers&&!bothCover){
+          if(Math.abs(stZ.start-z)<=tol&&stZ.end>=z+stX.half-tol)side=1;
+          else if(Math.abs(stZ.end-z)<=tol&&stZ.start<=z-stX.half+tol)side=-1;
+        }
+        if(throughCovers&&(bothCover||side)){
+          const P={x,z,A:stZ,B:stX,hA:stZ.half,hB:stX.half,lA:stZ.laneHalf,lB:stX.laneHalf,side,R:0};
           P.R=Math.min(6,P.hA-P.lA,P.hB-P.lB);
           JUNCTION_PLANS.push(P);
         }else addJunctionCore(stZ,stX,x,z);
@@ -1823,6 +1858,7 @@ function buildGround(){
 
   for(const st of STREET_SURFACES){if(st.type==='urban'){streetGeometry(st);addKerbJoints(st);}}
   for(const P of JUNCTION_PLANS)buildJunctionSurface(P);
+  for(const P of JUNCTION_PLANS)junctionGiveWay(P);
 
   // A zebra crossing links the Cathedral Road footpath to the cathedral forecourt.
   // Tactile pads are placed at each kerb; the crossing is an indicative public-realm detail.
