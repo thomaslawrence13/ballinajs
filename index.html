@@ -936,7 +936,9 @@ for(let i=0;i<14;i++){const s=sprite(TEX_SOFT,0x9fc8cc,1,0.1,false);
   s.userData={v:rr(0.6,1.4),ph:rr(0,9)};SC.add(s);mistSprites.push(s);}
 
 /* ================= geometry batching ================= */
-function Batch(){this.p=[];this.n=[];this.c=[];this.i=[];this.v=0;}
+// uvTile (optional): batches for textured road surfaces also emit world-space
+// UVs, scaled so the texture repeats every uvTile metres. Other batches have none.
+function Batch(uvTile){this.p=[];this.n=[];this.c=[];this.i=[];this.v=0;this.uvTile=uvTile||0;this.uv=uvTile?[]:null;}
 Batch.prototype.geom=function(g,m,col){
   const pos=g.attributes.position,nor=g.attributes.normal,idx=g.index;
   const nm=new THREE.Matrix3().getNormalMatrix(m),v=new THREE.Vector3(),nn=new THREE.Vector3(),c=new THREE.Color(col);
@@ -970,10 +972,87 @@ Batch.prototype.build=function(mat){
   g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));
   g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));
+  if(this.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(this.uv,2));
   g.setIndex(this.i);
   const m=new THREE.Mesh(g,mat);m.frustumCulled=false;return m;
 };
 const TB=new Batch(),GB=new Batch(),LP=new Batch();
+// Textured road surfaces: carriageway (asphalt), setts and paving slabs.
+const RB=new Batch(3.0),SB=new Batch(1.0),PB=new Batch(1.2);
+// Road surface textures are seamless 512 px tiles; each batch's uvTile sets the
+// real-world size of one repeat. Tones are near-white so the vertex colours
+// (asphalt, footpath, joint tints) still set the hue.
+const roadRng=mulberry32(77031);
+function roadTexture(w,h,draw){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);
+  t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
+  return t;
+}
+const asphaltTex=roadTexture(512,512,(ctx,w,h)=>{
+  ctx.fillStyle='#f0f0ee';ctx.fillRect(0,0,w,h);
+  // Soft wear blotches, drawn with wrap-around so the tile stays seamless.
+  for(let i=0;i<70;i++){
+    const x=roadRng()*w,y=roadRng()*h,r=18+roadRng()*46,dark=roadRng()>.4;
+    for(const ox of[-w,0,w])for(const oy of[-h,0,h]){
+      const g=ctx.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r);
+      g.addColorStop(0,dark?'rgba(60,62,60,.10)':'rgba(255,255,255,.10)');
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=g;ctx.fillRect(x+ox-r,y+oy-r,r*2,r*2);
+    }
+  }
+  // Aggregate: fine dark and pale specks.
+  for(let i=0;i<9000;i++){
+    const s=.8+roadRng()*1.6;
+    ctx.fillStyle=roadRng()>.5?`rgba(30,32,30,${(.05+roadRng()*.12).toFixed(3)})`:`rgba(255,255,255,${(.04+roadRng()*.1).toFixed(3)})`;
+    ctx.fillRect(roadRng()*w,roadRng()*h,s,s);
+  }
+});
+const settTex=roadTexture(512,512,(ctx,w,h)=>{
+  // One 1 m tile: eight 125 mm courses of 250 mm setts in running bond, dark joints.
+  ctx.fillStyle='#6a6862';ctx.fillRect(0,0,w,h);
+  const rowH=h/8,bw=w/4;
+  for(let r=0;r<8;r++){
+    const off=(r%2)*bw/2;
+    for(let x=-bw;x<w+bw;x+=bw){
+      const v=.84+roadRng()*.16;
+      ctx.fillStyle=`rgb(${Math.round(250*v)},${Math.round(248*v)},${Math.round(242*v)})`;
+      ctx.fillRect(x+off+3,r*rowH+3,bw-6,rowH-6);
+    }
+  }
+  for(let i=0;i<3000;i++){
+    ctx.fillStyle=`rgba(40,38,34,${(.04+roadRng()*.1).toFixed(3)})`;
+    ctx.fillRect(roadRng()*w,roadRng()*h,.8+roadRng()*1.4,.8+roadRng()*1.4);
+  }
+});
+const paveTex=roadTexture(512,512,(ctx,w,h)=>{
+  // One 1.2 m tile of 600 mm slabs with thin joints.
+  ctx.fillStyle='#8c8c86';ctx.fillRect(0,0,w,h);
+  for(let sy=0;sy<2;sy++)for(let sx=0;sx<2;sx++){
+    const v=.9+roadRng()*.1;
+    ctx.fillStyle=`rgb(${Math.round(250*v)},${Math.round(249*v)},${Math.round(245*v)})`;
+    ctx.fillRect(sx*w/2+3,sy*h/2+3,w/2-6,h/2-6);
+  }
+  for(let i=0;i<4000;i++){
+    ctx.fillStyle=`rgba(60,58,54,${(.03+roadRng()*.08).toFixed(3)})`;
+    ctx.fillRect(roadRng()*w,roadRng()*h,.8+roadRng()*1.2,.8+roadRng()*1.2);
+  }
+});
+const roadMat=new THREE.MeshStandardMaterial({vertexColors:true,map:asphaltTex,roughness:.92,metalness:0});
+const settMat=new THREE.MeshStandardMaterial({vertexColors:true,map:settTex,bumpMap:settTex,bumpScale:.35,roughness:.9,metalness:0});
+const paveMat=new THREE.MeshStandardMaterial({vertexColors:true,map:paveTex,bumpMap:paveTex,bumpScale:.25,roughness:.88,metalness:0});
+// Routes one street quad to its textured batch. Quads that straddle two
+// materials (kerb edges, gutters) stay in the plain vertex-colour batch.
+function roadBatchFor(st,a,b){
+  if(a.material!==b.material)return TB;
+  const m=a.material;
+  if(m==='asphalt carriageway'||m==='asphalt edge')return RB;
+  if(m===st.footpathMaterial&&m==='stone setts')return SB;
+  if(m===st.footpathMaterial&&(m==='concrete paving'||m==='cast concrete'))return PB;
+  return TB;
+}
 const COLL=[],mapRects=[],signMeshes=[],lampSprites=[],treeSpots=[];
 function col(x1,y1,z1,x2,y2,z2,tag){COLL.push({x1:Math.min(x1,x2),y1:Math.min(y1,y2),z1:Math.min(z1,z2),x2:Math.max(x1,x2),y2:Math.max(y1,y2),z2:Math.max(z1,z2),tag:tag||''});}
 function mapRect(x1,z1,x2,z2,c){mapRects.push({x1,z1,x2,z2,c});}
@@ -1022,7 +1101,8 @@ function batchQuad(batch,points,color){
   const n=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a)).normalize();
   if(n.y < -0.00001){const t=p[1];p[1]=p[3];p[3]=t;n.negate();}
   const tint=new THREE.Color(color),base=batch.v;
-  p.forEach(v=>{batch.p.push(v[0],v[1],v[2]);batch.n.push(n.x,n.y,n.z);batch.c.push(tint.r,tint.g,tint.b);});
+  p.forEach(v=>{batch.p.push(v[0],v[1],v[2]);batch.n.push(n.x,n.y,n.z);batch.c.push(tint.r,tint.g,tint.b);
+    if(batch.uv)batch.uv.push(v[0]/batch.uvTile,v[2]/batch.uvTile);});
   batch.i.push(base,base+1,base+2,base,base+2,base+3);batch.v+=4;
 }
 
@@ -1144,22 +1224,7 @@ function streetGeometry(st){
         points=[[aAlong,GY+eaA.dy+ga,st.centre+a.o],[aAlong,GY+ebA.dy+ga,st.centre+b.o],
           [bAlong,GY+ebB.dy+gb,st.centre+b.o],[bAlong,GY+eaB.dy+gb,st.centre+a.o]];
       }
-      batchQuad(TB,points,a.o===b.o?'#77736b':(a.color||b.color||'#77736b'));
-    }
-  }
-}
-function addStreetPavingJoints(st){
-  const lane=st.laneHalf||2.75;
-  const step=st.footpathMaterial==='stone setts'?0.9:2.4;
-  for(let along=st.start+step;along<st.end;along+=step){
-    for(const side of [-1,1]){
-      const inner=side*(lane+0.20),outer=side*st.half;
-      const mid=(inner+outer)/2,width=Math.abs(outer-inner)-0.05;
-      const x=st.axis==='z'?st.centre+mid:along;
-      const z=st.axis==='z'?along:st.centre+mid;
-      const y=GY+(profileHeight(st,mid)?.dy||0.16)+streetAlongGrade(st,along)+0.006;
-      if(st.axis==='z')TB.box(width,0.008,0.018,x,y,z,'#88857d');
-      else TB.box(0.018,0.008,width,x,y,z,'#88857d');
+      batchQuad(roadBatchFor(st,a,b),points,a.o===b.o?'#77736b':(a.color||b.color||'#77736b'));
     }
   }
 }
@@ -1226,7 +1291,7 @@ function addUrbanStreet(axis,centre,start,end,half,name,opts={}){
     crossings:Array.isArray(opts.crossings)?opts.crossings:[],
     gradeStart:opts.gradeStart||0,gradeEnd:opts.gradeEnd||0,source:opts.source||'Indicative street corridor; not a surveyed cross-section',
     confidence:opts.confidence||'approximate',sampleStep:opts.sampleStep||2.4};
-  st.profile=streetProfileUrban(st);streetGeometry(st);STREET_SURFACES.push(st);addStreetPavingJoints(st);addKerbJoints(st);
+  st.profile=streetProfileUrban(st);streetGeometry(st);STREET_SURFACES.push(st);addKerbJoints(st);
   if(axis==='z')mapRect(centre-st.laneHalf,start,centre+st.laneHalf,end,st.asphaltColor);
   else mapRect(start,centre-st.laneHalf,end,centre+st.laneHalf,st.asphaltColor);
   return st;
@@ -1666,7 +1731,7 @@ function buildGround(){
         const a=evaluateStreetSurface(stA,px,pz),b=evaluateStreetSurface(stB,px,pz);
         return Math.max(a?a.height:-2,b?b.height:-2)+0.0015;
       };
-      batchQuad(TB,[[x0,yAt(x0,z0),z0],[x1,yAt(x1,z0),z0],[x1,yAt(x1,z1),z1],[x0,yAt(x0,z1),z1]],'#414542');
+      batchQuad(RB,[[x0,yAt(x0,z0),z0],[x1,yAt(x1,z0),z0],[x1,yAt(x1,z1),z1],[x0,yAt(x0,z1),z1]],'#414542');
     }
   }
   for(const stZ of STREET_SURFACES.filter(st=>st.axis==='z')){
@@ -3810,6 +3875,7 @@ const STEPS=[
   ['Furnishing the streets…',()=>{PukaAssets.applyLayout('all');}],
   ['Lighting the lamps…',()=>{
     townMesh=TB.build(townMat);townMesh.castShadow=true;townMesh.receiveShadow=true;SC.add(townMesh);
+    for(const[rb,rm]of[[RB,roadMat],[SB,settMat],[PB,paveMat]]){const mesh=rb.build(rm);mesh.receiveShadow=true;SC.add(mesh);}
     winMesh=GB.build(winMat);SC.add(winMesh);
     lampMesh=LP.build(lampPoolMat);SC.add(lampMesh);
     buildParticles();
