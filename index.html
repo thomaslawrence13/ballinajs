@@ -1485,6 +1485,17 @@ const ACCENTS=['#c84a3a','#2a6a5a','#d89030','#3a5a8a','#8a4a6a'];
 // Generic procedurally generated premises are deliberately left unbranded.
 // Named businesses are only shown where they are a verified landmark.
 let shopIdx=0;
+// One sash window: recessed reveal, glazing, projecting sill and timber glazing bars.
+// Shared by the street frontage and the river-side facade.
+function sashWindow(fx,dir,ry,wy,wz,wc){
+  TB.box(0.10,1.55,1.16,fx+dir*0.045,wy,wz,'#c7bca9');
+  GB.plane(0.92,1.24,fx+dir*0.105,wy,wz,wc,ry);
+  TB.box(0.10,0.055,1.26,fx+dir*0.14,wy-0.70,wz,'#a99d8b');
+  TB.box(0.10,0.055,1.26,fx+dir*0.14,wy+0.70,wz,'#d7cbb8');
+  TB.box(0.07,1.34,0.055,fx+dir*0.15,wy,wz-0.46,'#8e887d');
+  TB.box(0.07,1.34,0.055,fx+dir*0.15,wy,wz+0.46,'#8e887d');
+  TB.box(0.08,0.035,0.88,fx+dir*0.16,wy,wz,'#8e887d');
+}
 function house(x1,x2,zc,lot,faceWest,opts={}){
   const depth=x2-x1,cx=(x1+x2)/2;
   const floors=opts.floors||(rng()<0.45?3:2);
@@ -1497,21 +1508,26 @@ function house(x1,x2,zc,lot,faceWest,opts={}){
   mapRect(x1,zc-lot/2,x2,zc+lot/2,'#5a4a42');
   const dir=faceWest?-1:1,fx=faceWest?x1:x2,ry=faceWest?-Math.PI/2:Math.PI/2;
   const lit=()=>rng()<0.62;
+  // River-side facade (opts.riverFaceZ): the back wall gets the same framed sashes,
+  // plinth, string course and downpipes as the frontage. Random draws keep their
+  // original order, so the rest of the town is laid out exactly as before.
+  const riverWin=!!(opts.riverFaceZ&&zc>=opts.riverFaceZ[0]&&zc<=opts.riverFaceZ[1]);
+  const bx=faceWest?x2:x1,bdir=-dir,bry=-ry;
   for(let f=0;f<floors;f++){
     const wy=baseY+1.7+f*3.1,n=f===0?2:Math.max(2,Math.floor(lot/3.4));
     for(let k=0;k<n;k++){
       const wz=zc-lot/2+lot*(k+0.5)/n;
       const wc=lit()?['#ffcf6e','#ffb85a','#ffe09a'][(rng()*3)|0]:'#2a3a44';
-      // Recessed sash opening, stone/rendered reveal, projecting sill and fine timber rails.
-      TB.box(0.10,1.55,1.16,fx+dir*0.045,wy,wz,'#c7bca9');
-      GB.plane(0.92,1.24,fx+dir*0.105,wy,wz,wc,ry);
-      TB.box(0.10,0.055,1.26,fx+dir*0.14,wy-0.70,wz,'#a99d8b');
-      TB.box(0.10,0.055,1.26,fx+dir*0.14,wy+0.70,wz,'#d7cbb8');
-      TB.box(0.07,1.34,0.055,fx+dir*0.15,wy,wz-0.46,'#8e887d');
-      TB.box(0.07,1.34,0.055,fx+dir*0.15,wy,wz+0.46,'#8e887d');
-      TB.box(0.08,0.035,0.88,fx+dir*0.16,wy,wz,'#8e887d');
-      if(rng()<0.5)GB.plane(0.9,1.15,(faceWest?x2:x1)-dir*0.04,wy,wz,lit()?'#ffcf6e':'#2a3a44',-ry);
+      sashWindow(fx,dir,ry,wy,wz,wc);
+      const bk=rng()<0.5,bl=bk?lit():false;
+      if(riverWin)sashWindow(bx,bdir,bry,wy,wz,bl?'#ffcf6e':'#2a3a44');
+      else if(bk)GB.plane(0.9,1.15,bx-dir*0.04,wy,wz,bl?'#ffcf6e':'#2a3a44',-ry);
     }
+  }
+  if(riverWin){
+    TB.box(0.20,0.34,lot-0.08,bx+bdir*0.045,baseY+0.17,zc,'#887f70');
+    if(floors>1)TB.box(0.13,0.08,lot-0.06,bx+bdir*0.08,baseY+3.12,zc,'#b9ad99');
+    for(const pz of [zc-lot*0.46,zc+lot*0.46])TB.cyl(0.035,0.035,Math.max(2.4,h-0.5),6,bx+bdir*0.07,baseY+(h-0.5)/2+0.22,pz,'#625f58');
   }
   // Street-facing base course and recessed entrance. The pavement sits slightly
   // above the building datum, so the plinth and threshold bridge that junction.
@@ -1722,6 +1738,19 @@ function addQuayWalk(x1,x2,z1,z2,style,material){
   for(let z=z1+joint;z<z2;z+=joint){
     TB.box(x2-x1-0.12,0.008,0.018,xc,GY+0.086,z,style==='block'?'#716f68':'#77746b');
   }
+  if(style!=='block'){
+    // Cast-in-situ flags: the river-side strip (against the coping) is a shade darker
+    // and damper; bays vary slightly in tone so the promenade reads as weathered
+    // concrete rather than one flat plane.
+    const xs=x1+1.8,bands=[['#7e796f','#86817a','#77736a','#827d73'],['#948f84','#9c978c','#8d887d','#99948a']];
+    [[x1,xs],[xs,x2]].forEach(([a,b],s)=>{
+      let j=0;
+      for(let z=z1;z<z2-0.2;z+=joint,j++){
+        const zz=Math.min(z2,z+joint);
+        TB.box(b-a-0.04,0.004,zz-z-0.03,(a+b)/2,GY+0.082,(z+zz)/2,bands[s][(j*5+s*3+(j*j)%3)%4]);
+      }
+    });
+  }
 }
 function buildGround(){
   // Urban banks and river bed remain tied to the existing game geography.
@@ -1769,6 +1798,11 @@ function buildGround(){
   addQuayWalk(29.2,34.8,quayStart,quayEnd,'concrete','existing cast-in-situ concrete paving');
   mapRect(29.2,quayStart,34.8,quayEnd,'#8d887d');
   mapRect(-40.4,quayStart,-29.2,quayEnd,'#8d887d');
+  // Footway between the promenade and the cathedral-side frontages, previously bare bank
+  // colour. Broken at the South town cross street (z≈−33), where the carriageway takes over.
+  addPathRibbon([[36.4,-66],[36.4,-39.6]],3.2,'#7d786e',GY+0.04,'stone setts');
+  addPathRibbon([[36.4,-26.4],[36.4,26]],3.2,'#7d786e',GY+0.04,'stone setts');
+  for(let z=-65;z<26;z+=1.2){if(z>-40&&z<-26)continue;TB.box(3.2,0.004,0.03,36.4,GY+0.042,z,'#67635b');}
 
   // Main town streets retain the published 5.5 m carriageway reference and
   // separate pedestrian margins. Pearse Street is split around the cathedral:
@@ -2670,7 +2704,7 @@ function buildBelleek(){
   }
 }
 function buildTown(){
-  row(38,50,-260,240,false,[[-205,-67],[26,40],[44,78],[120,134]],{commercial:true});
+  row(38,50,-260,240,false,[[-205,-67],[26,40],[44,78],[120,134]],{commercial:true,riverFaceZ:[-70,30]});
   row(64,78,-260,240,true,[[-205,-67],[26,40],[44,78],[120,134]],{commercial:true});
   row(88,104,-20,200,true,[[44,118]],{});
   row(-66,-52,-100,190,false,[[-20,-8],[80,92]],{});
