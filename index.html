@@ -1003,6 +1003,34 @@ const asphaltTex=roadTexture(512,512,(ctx,w,h)=>{
       ctx.fillStyle=g;ctx.fillRect(x+ox-r,y+oy-r,r*2,r*2);
     }
   }
+  // Repair patches: rectangles of slightly different tone with a sealed edge.
+  for(let i=0;i<7;i++){
+    const px=roadRng()*w,py=roadRng()*h,pw=40+roadRng()*90,ph=30+roadRng()*80,t=roadRng()>.5;
+    for(const ox of[-w,0,w])for(const oy of[-h,0,h]){
+      ctx.fillStyle=t?'rgba(40,42,40,.13)':'rgba(255,255,255,.10)';ctx.fillRect(px+ox,py+oy,pw,ph);
+      ctx.strokeStyle='rgba(20,22,20,.22)';ctx.lineWidth=1.5;ctx.strokeRect(px+ox+.5,py+oy+.5,pw,ph);
+    }
+  }
+  // Tar-sealed construction seams (straight) and meandering cracks.
+  ctx.lineCap='round';
+  for(let i=0;i<3;i++){
+    const y=roadRng()*h;ctx.strokeStyle='rgba(18,20,18,.28)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y+(roadRng()-.5)*6);ctx.stroke();
+  }
+  for(let i=0;i<14;i++){
+    let cx=roadRng()*w,cy=roadRng()*h,a=roadRng()*6.28;const pts=[[cx,cy]];
+    for(let k=0;k<9;k++){a+=(roadRng()-.5)*1.1;cx+=Math.cos(a)*(9+roadRng()*14);cy+=Math.sin(a)*(9+roadRng()*14);pts.push([cx,cy]);}
+    ctx.strokeStyle='rgba(15,16,15,'+(.22+roadRng()*.2).toFixed(2)+')';ctx.lineWidth=.9+roadRng()*1.1;
+    for(const ox of[-w,0,w])for(const oy of[-h,0,h]){ctx.beginPath();pts.forEach((q,k)=>k?ctx.lineTo(q[0]+ox,q[1]+oy):ctx.moveTo(q[0]+ox,q[1]+oy));ctx.stroke();}
+  }
+  // Oil and rubber staining.
+  for(let i=0;i<10;i++){
+    const x=roadRng()*w,y=roadRng()*h,r=8+roadRng()*20;
+    for(const ox of[-w,0,w])for(const oy of[-h,0,h]){
+      const g=ctx.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r);g.addColorStop(0,'rgba(20,22,24,.2)');g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=g;ctx.fillRect(x+ox-r,y+oy-r,r*2,r*2);
+    }
+  }
   // Aggregate: fine dark and pale specks.
   for(let i=0;i<9000;i++){
     const s=.8+roadRng()*1.6;
@@ -1017,10 +1045,15 @@ const settTex=roadTexture(512,512,(ctx,w,h)=>{
   for(let r=0;r<8;r++){
     const off=(r%2)*bw/2;
     for(let x=-bw;x<w+bw;x+=bw){
-      const v=.84+roadRng()*.16;
-      ctx.fillStyle=`rgb(${Math.round(250*v)},${Math.round(248*v)},${Math.round(242*v)})`;
+      const v=.74+roadRng()*.26,tw=roadRng()<.12?.9:1; // occasional darker, replaced sett
+      ctx.fillStyle=`rgb(${Math.round(250*v*tw)},${Math.round(248*v*tw)},${Math.round(242*v*tw)})`;
       ctx.fillRect(x+off+3,r*rowH+3,bw-6,rowH-6);
     }
+  }
+  // Damp moss and grit lodged in the joints, and a few stained setts.
+  for(let i=0;i<260;i++){
+    ctx.fillStyle=`rgba(${60+roadRng()*30|0},${80+roadRng()*30|0},${50},${(.1+roadRng()*.16).toFixed(2)})`;
+    ctx.fillRect(roadRng()*w,(Math.floor(roadRng()*8))*rowH+(roadRng()<.5?0:rowH-5),3+roadRng()*8,3);
   }
   for(let i=0;i<3000;i++){
     ctx.fillStyle=`rgba(40,38,34,${(.04+roadRng()*.1).toFixed(3)})`;
@@ -1031,10 +1064,17 @@ const paveTex=roadTexture(512,512,(ctx,w,h)=>{
   // One 1.2 m tile of 600 mm slabs with thin joints.
   ctx.fillStyle='#8c8c86';ctx.fillRect(0,0,w,h);
   for(let sy=0;sy<2;sy++)for(let sx=0;sx<2;sx++){
-    const v=.9+roadRng()*.1;
+    const v=.8+roadRng()*.2;
     ctx.fillStyle=`rgb(${Math.round(250*v)},${Math.round(249*v)},${Math.round(245*v)})`;
     ctx.fillRect(sx*w/2+3,sy*h/2+3,w/2-6,h/2-6);
+    // Slab-scale weathering: a damp or stained patch and a diagonal hairline crack.
+    const gx=sx*w/2+roadRng()*w/2,gy=sy*h/2+roadRng()*h/2,gr=30+roadRng()*50;
+    const gg=ctx.createRadialGradient(gx,gy,0,gx,gy,gr);gg.addColorStop(0,'rgba(50,52,46,.16)');gg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.save();ctx.beginPath();ctx.rect(sx*w/2+3,sy*h/2+3,w/2-6,h/2-6);ctx.clip();ctx.fillStyle=gg;ctx.fillRect(gx-gr,gy-gr,gr*2,gr*2);
+    if(roadRng()<.4){ctx.strokeStyle='rgba(30,30,28,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx*w/2+roadRng()*w/2,sy*h/2);ctx.lineTo(sx*w/2+roadRng()*w/2,sy*h/2+h/2);ctx.stroke();}
+    ctx.restore();
   }
+  for(let i=0;i<14;i++){ctx.fillStyle='rgba(90,86,80,.35)';ctx.beginPath();ctx.arc(roadRng()*w,roadRng()*h,1.6,0,6.3);ctx.fill();} // old chewing gum
   for(let i=0;i<4000;i++){
     ctx.fillStyle=`rgba(60,58,54,${(.03+roadRng()*.08).toFixed(3)})`;
     ctx.fillRect(roadRng()*w,roadRng()*h,.8+roadRng()*1.2,.8+roadRng()*1.2);
@@ -1055,7 +1095,7 @@ function roadBatchFor(st,a,b){
 }
 const COLL=[],mapRects=[],signMeshes=[],lampSprites=[],treeSpots=[];
 function col(x1,y1,z1,x2,y2,z2,tag){COLL.push({x1:Math.min(x1,x2),y1:Math.min(y1,y2),z1:Math.min(z1,z2),x2:Math.max(x1,x2),y2:Math.max(y1,y2),z2:Math.max(z1,z2),tag:tag||''});}
-function mapRect(x1,z1,x2,z2,c){mapRects.push({x1,z1,x2,z2,c});}
+function mapRect(x1,z1,x2,z2,c,layer){mapRects.push({x1,z1,x2,z2,c,layer});}
 const townMat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:0.92,metalness:0});
 const winMat=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
 const lampPoolMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.4,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
@@ -1077,6 +1117,7 @@ function addSign(text,x,y,z,ry,w,bg='#1a2a24',fg='#f3e9d6'){
 const GY=2.4,HW=27.5;
 const STREET_SURFACES=[],QUAY_WALKS=[],PATH_SURFACES=[],QUAY_STAIRS=[],JUNCTION_REGISTRY=[],JUNCTION_PLANS=[];
 function deckY(x){return GY+2.3*(1-Math.pow(Math.abs(x)/40,2));}
+function deckF(x){const a=Math.abs(x);return a<=28?GY+1.9:a>=36?GY:GY+1.9*(36-a)/8;}
 function deckYU(x){return GY+2.1*(1-Math.pow(Math.abs(x)/38,2));}
 // Shared carriageway/footpath cross-section for both masonry bridges.
 const bridgeProfile=[
@@ -1389,16 +1430,16 @@ function addUrbanStreet(axis,centre,start,end,half,name,opts={}){
     confidence:opts.confidence||'approximate',sampleStep:opts.sampleStep||2.4};
   // Geometry is built after every street exists, so junction plans can claim their footprints.
   st.profile=streetProfileUrban(st);STREET_SURFACES.push(st);
-  if(axis==='z')mapRect(centre-st.laneHalf,start,centre+st.laneHalf,end,st.asphaltColor);
-  else mapRect(start,centre-st.laneHalf,end,centre+st.laneHalf,st.asphaltColor);
+  if(axis==='z')mapRect(centre-st.laneHalf,start,centre+st.laneHalf,end,st.asphaltColor,'road');
+  else mapRect(start,centre-st.laneHalf,end,centre+st.laneHalf,st.asphaltColor,'road');
   return st;
 }
 function addRuralRoad(axis,centre,start,end,half,name){
   const st={axis,centre,start:Math.min(start,end),end:Math.max(start,end),half,type:'rural',name,
     id:'belleek-approach',gradeStart:0,gradeEnd:0,source:'Indicative rural approach section',confidence:'approximate',sampleStep:3.0};
   st.profile=streetProfileRural(st);streetGeometry(st);STREET_SURFACES.push(st);
-  if(axis==='z')mapRect(centre-2.9,start,centre+2.9,end,'#414440');
-  else mapRect(start,centre-2.9,end,centre+2.9,'#414440');
+  if(axis==='z')mapRect(centre-2.9,start,centre+2.9,end,'#414440','road');
+  else mapRect(start,centre-2.9,end,centre+2.9,'#414440','road');
   return st;
 }
 function streetHeightAt(st,x,z){const q=evaluateStreetSurface(st,x,z);return q?q.height:null;}
@@ -1450,6 +1491,7 @@ function groundYAt(x,z){
     if(a<=5.7)return d+0.12;
     return d;
   }
+  if(Math.abs(z+240)<1.6&&Math.abs(x)<36.2)return deckF(x); // Salmon Weir footbridge deck
   if(z>-246.6&&z<-243.4&&Math.abs(x)<HW)return 1.1;
   if(z>-248.6&&z<-246.6&&Math.abs(x)<HW)return 0.7;
   if(z>-250.6&&z<-248.6&&Math.abs(x)<HW)return 0.35;
@@ -1485,6 +1527,158 @@ const ACCENTS=['#c84a3a','#2a6a5a','#d89030','#3a5a8a','#8a4a6a'];
 // Generic procedurally generated premises are deliberately left unbranded.
 // Named businesses are only shown where they are a verified landmark.
 let shopIdx=0;
+// One sash window: recessed reveal, glazing, projecting sill and timber glazing bars.
+// Shared by the street frontage and the river-side facade.
+function sashWindow(fx,dir,ry,wy,wz,wc){
+  TB.box(0.10,1.55,1.16,fx+dir*0.045,wy,wz,'#c7bca9');
+  GB.plane(0.92,1.24,fx+dir*0.105,wy,wz,wc,ry);
+  TB.box(0.10,0.055,1.26,fx+dir*0.14,wy-0.70,wz,'#a99d8b');
+  TB.box(0.10,0.055,1.26,fx+dir*0.14,wy+0.70,wz,'#d7cbb8');
+  TB.box(0.07,1.34,0.055,fx+dir*0.15,wy,wz-0.46,'#8e887d');
+  TB.box(0.07,1.34,0.055,fx+dir*0.15,wy,wz+0.46,'#8e887d');
+  TB.box(0.08,0.035,0.88,fx+dir*0.16,wy,wz,'#8e887d');
+}
+
+// ---------------------------------------------------------------------------
+// Shopfronts. Six archetypes, picked by a position hash (no shared-RNG draws, so
+// the town layout is untouched). Fascias stay unlettered: no fictional names.
+const SHOP_PAINTS=['#1f4a3a','#6a1f2a','#1d2f4a','#2b2b2a','#b8962e','#2f6a6a','#5a2a4a','#d9d2c0','#8a3a2a','#3a5a2a','#7a8a8c','#c4a56a'];
+const SHOP_AWN=[['#b3322a','#e9e2d0'],['#1f4a3a','#e9e2d0'],['#1d2f4a','#d9c27a'],['#2b2b2a','#c84a3a'],['#8a3a5a','#e9e2d0']];
+function hsh(a,b){let h=(Math.imul(Math.round(a*997)^0x9e3779b9,2654435761)^Math.imul(Math.round(b*131)+0x85ebca6b,0xc2b2ae35))>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return(h>>>0)/4294967296;}
+function shopfront(o){
+  const {fx,dir,ry,baseY,sfz,sw,acc,litShop,zc,x1,lot}=o;
+  const H=k=>hsh(zc+k*3.1,x1+k);                      // deterministic per-premises dice
+  const X=d=>fx+dir*d, Y=baseY;
+  const pick=(arr,k)=>arr[Math.floor(H(k)*arr.length)%arr.length];
+  const kind=Math.floor(H(1)*6);
+  const paint=pick(SHOP_PAINTS,2),paint2=H(3)<0.5?'#d5c7b1':pick(SHOP_PAINTS,4);
+  const stone='#d5c7b1',glassLit=litShop?'#f3d894':'#32454c',glassDark='#25353b';
+  const doorLeft=H(5)<0.5,dz=sfz+(doorLeft?-1:1)*(sw/2-0.62);
+  const wz=sfz+(doorLeft?1:-1)*0.45,ww=Math.max(1.6,sw-1.9);
+  const door=(col,glassy)=>{
+    TB.box(0.10,2.30,1.05,X(0.09),Y+1.2,dz,'#1d1f1e');            // recessed reveal
+    TB.box(0.07,2.10,0.86,X(0.15),Y+1.12,dz,col);                  // leaf
+    if(glassy)GB.plane(0.5,1.2,X(0.2),Y+1.45,dz,litShop?'#f3d894':glassDark,ry);
+    TB.box(0.06,0.05,0.3,X(0.22),Y+1.1,dz+(doorLeft?0.3:-0.3),'#b8a15a'); // pull handle
+    TB.box(0.5,0.09,1.2,X(0.34),Y+0.04,dz,'#a69b89');              // granite threshold
+  };
+  const display=(depthX,w,cx,y0,h)=>{                              // goods behind the glass
+    const n=Math.max(2,Math.floor(w/0.7));
+    for(let i=0;i<n;i++){
+      const z=cx-w/2+w*(i+0.5)/n,hh=0.25+H(10+i)*0.55;
+      TB.box(0.22,hh,0.32,X(depthX),y0+hh/2,z,pick(['#c85040','#e8c860','#7aa84a','#3a5a8a','#d8d0c0','#8a4a6a'],20+i));
+    }
+    TB.box(0.3,0.04,w,X(depthX),y0+0.02,cx,'#6a5a42');
+  };
+  const awning=(a,b,proj,y,drop)=>{
+    const [c1,c2]=pick(SHOP_AWN,6),n=Math.max(6,Math.round(sw/0.28)*1);
+    const wdt=sw+0.5,w1=wdt/n;
+    for(let i=0;i<n;i++){
+      const z=sfz-wdt/2+w1*(i+0.5),c=i%2?c2:c1;
+      TB.box(proj,0.045,w1,X(proj/2+0.05),y-drop/2,z,c,0,dir*-Math.atan2(drop,proj));
+      TB.box(0.04,0.2,w1,X(proj+0.05),y-drop-0.1,z,c);
+    }
+    TB.box(0.05,0.05,wdt,X(0.07),y+0.01,sfz,'#2a2a28');
+  };
+  const emblem=(zz,y,x)=>{                                         // generic pictogram, never a name
+    const e=Math.floor(H(30)*4);
+    if(e===0){TB.box(0.05,0.32,0.1,x,y,zz,'#2f9a4a');TB.box(0.05,0.1,0.32,x,y,zz,'#2f9a4a');}       // green cross
+    else if(e===1){TB.cyl(0.05,0.05,0.5,8,x,y,zz,'#d8d4c8');TB.cyl(0.055,0.055,0.1,8,x,y+0.12,zz,'#b3322a');TB.cyl(0.055,0.055,0.1,8,x,y-0.12,zz,'#1d2f4a');} // pole
+    else if(e===2){TB.push(new THREE.TorusGeometry(0.2,0.03,6,14),x,y,zz,'#b8962e',Math.PI/2);}      // ring
+    else {TB.box(0.05,0.34,0.34,x,y,zz,'#d8d0c0');TB.box(0.06,0.1,0.34,x,y+0.12,zz,paint);}          // plain blade
+  };
+  const blade=(zz)=>{                                              // hanging sign + bracket
+    TB.box(0.95,0.04,0.04,X(0.5),Y+3.05,zz,'#222');
+    TB.box(0.03,0.28,0.03,X(0.95),Y+2.9,zz,'#222');
+    TB.box(0.05,0.5,0.5,X(0.95),Y+2.62,zz,paint2);
+    emblem(zz,Y+2.62,X(1.0));
+  };
+
+  if(kind===0){ // traditional timber-fronted shop
+    TB.box(0.10,2.20,sw,X(0.10),Y+1.35,sfz,'#292f2d');
+    TB.box(0.24,0.62,sw,X(0.16),Y+0.31,sfz,paint);                 // stallriser
+    TB.box(0.06,0.04,sw-0.6,X(0.29),Y+0.64,sfz,stone);
+    GB.plane(ww,1.3,X(0.2),Y+1.38,wz,litShop?glassLit:glassDark,ry);
+    display(0.12,ww-0.3,wz,Y+0.66,0.9);
+    for(let i=1;i<4;i++)TB.box(0.06,1.38,0.04,X(0.26),Y+1.38,wz-ww/2+ww*i/4,paint);   // mullions
+    TB.box(0.06,0.04,ww,X(0.26),Y+1.9,wz,paint);                                      // transom
+    for(const e of[-1,1]){TB.box(0.26,2.7,0.24,X(0.17),Y+1.4,sfz+e*sw/2,paint);TB.box(0.32,0.14,0.3,X(0.19),Y+2.73,sfz+e*sw/2,stone);}
+    TB.box(0.26,0.56,sw+0.4,X(0.17),Y+3.02,sfz,paint);
+    TB.box(0.05,0.36,sw*0.82,X(0.31),Y+3.02,sfz,paint2);
+    TB.box(0.34,0.1,sw+0.58,X(0.2),Y+3.36,sfz,stone);
+    door(paint,true);
+    if(H(7)<0.6)blade(sfz+(doorLeft?1:-1)*(sw/2-0.5));
+  }else if(kind===1){ // modern aluminium shopfront
+    const fr='#3a3e40';
+    TB.box(0.08,2.5,sw,X(0.08),Y+1.3,sfz,'#1f2423');
+    GB.plane(sw-0.5,2.15,X(0.14),Y+1.28,sfz,litShop?glassLit:glassDark,ry);
+    display(0.1,sw-1.4,sfz,Y+0.08,1.1);
+    for(let i=0;i<=4;i++)TB.box(0.1,2.3,0.06,X(0.16),Y+1.22,sfz-(sw-0.5)/2+(sw-0.5)*i/4,fr);
+    TB.box(0.1,0.06,sw-0.4,X(0.16),Y+0.1,sfz,fr);TB.box(0.1,0.06,sw-0.4,X(0.16),Y+2.4,sfz,fr);
+    TB.box(0.22,0.48,sw+0.3,X(0.14),Y+2.78,sfz,paint);
+    TB.box(0.9,0.06,sw+0.3,X(0.5),Y+2.62,sfz,'#2c3032');          // flat canopy
+    TB.box(0.5,0.09,1.4,X(0.34),Y+0.04,dz,'#a69b89');
+    door('#2c3032',false);GB.plane(0.8,2.0,X(0.2),Y+1.2,dz,litShop?'#f3d894':glassDark,ry);
+  }else if(kind===2){ // pub front: dark timber, small panes, lanterns, window boxes
+    const dk=H(8)<0.5?'#1a2a22':'#2a1a1c';
+    TB.box(0.10,2.4,sw,X(0.10),Y+1.3,sfz,'#1b1d1c');
+    TB.box(0.22,0.95,sw,X(0.15),Y+0.48,sfz,dk);
+    for(let i=0;i<3;i++)TB.box(0.05,0.62,Math.max(0.5,ww/3-0.25),X(0.27),Y+0.5,wz-ww/2+ww*(i+0.5)/3,'#14201a'); // panel mouldings
+    GB.plane(ww,1.15,X(0.2),Y+1.6,wz,litShop?glassLit:glassDark,ry);
+    const np=Math.max(3,Math.round(ww/0.42));
+    for(let i=1;i<np;i++)TB.box(0.05,1.2,0.025,X(0.25),Y+1.6,wz-ww/2+ww*i/np,dk);
+    for(let j=0;j<=2;j++)TB.box(0.05,0.025,ww,X(0.25),Y+1.1+j*0.5,wz,dk);
+    TB.box(0.34,0.09,ww+0.1,X(0.3),Y+1.0,wz,stone);                        // sill
+    TB.box(0.26,0.2,ww-0.2,X(0.34),Y+1.12,wz,'#3a2a22');                   // window box
+    for(let i=0;i<6;i++)TB.box(0.1,0.16,0.16,X(0.34),Y+1.28,wz-ww/2+0.2+i*(ww-0.4)/5,i%2?'#8a6ab0':'#4a7a3a');
+    for(const e of[-1,1]){TB.box(0.28,2.7,0.26,X(0.17),Y+1.4,sfz+e*sw/2,dk);}
+    TB.box(0.26,0.7,sw+0.4,X(0.17),Y+3.0,sfz,dk);
+    TB.box(0.05,0.44,sw*0.8,X(0.31),Y+3.0,sfz,paint);
+    TB.box(0.34,0.1,sw+0.58,X(0.2),Y+3.4,sfz,stone);
+    for(const e of[-1,1]){const lz=sfz+e*(sw/2+0.05);TB.box(0.3,0.04,0.04,X(0.35),Y+2.45,lz,'#222');GB.push(new THREE.SphereGeometry(0.1,6,5),X(0.5),Y+2.4,lz,'#ffcf6e');}
+    door(dk,true);
+    TB.push(new THREE.TorusGeometry(0.22,0.03,6,14),X(1.0),Y+2.65,sfz+(doorLeft?1:-1)*0.8,'#b8962e',Math.PI/2);
+    TB.box(0.9,0.04,0.04,X(0.5),Y+2.9,sfz+(doorLeft?1:-1)*0.8,'#222');
+  }else if(kind===3){ // café with striped awning, A-board, bistro seating
+    TB.box(0.10,2.3,sw,X(0.10),Y+1.25,sfz,'#262b29');
+    TB.box(0.2,0.5,sw,X(0.15),Y+0.25,sfz,paint2);
+    GB.plane(sw-1.0,1.5,X(0.2),Y+1.3,sfz,litShop?'#f6dca0':glassDark,ry);
+    for(let i=0;i<=3;i++)TB.box(0.06,1.55,0.05,X(0.24),Y+1.3,sfz-(sw-1.0)/2+(sw-1.0)*i/3,'#e8e2d4');
+    TB.box(0.24,0.4,sw+0.3,X(0.16),Y+2.55,sfz,paint);
+    awning(0,0,1.35,Y+2.75,0.35);
+    door(paint2,true);
+    const ab=sfz+(doorLeft?1:-1)*(sw/2-0.7);                                 // A-board
+    TB.box(0.05,0.9,0.5,X(1.5),Y+0.45,ab,'#2a2a28',0,0,0.12);TB.box(0.05,0.9,0.5,X(1.8),Y+0.45,ab,'#2a2a28',0,0,-0.12);TB.box(0.03,0.6,0.38,X(1.51),Y+0.5,ab,'#d8d4c6');
+    for(const tz of[-0.9,0.9]){const z=sfz+tz*Math.min(1.2,sw/4);
+      TB.cyl(0.32,0.32,0.04,10,X(1.9),Y+0.74,z,'#1f2623');TB.cyl(0.03,0.03,0.7,5,X(1.9),Y+0.37,z,'#1f2623');
+      for(const e of[-1,1])TB.cyl(0.17,0.17,0.04,8,X(1.9),Y+0.45,z+e*0.5,'#8a4a2a');}
+    TB.cyl(0.2,0.16,0.4,8,X(1.2),Y+0.2,sfz-(doorLeft?-1:1)*(sw/2-0.3),'#7a4a34');TB.push(new THREE.IcosahedronGeometry(0.28,0),X(1.2),Y+0.6,sfz-(doorLeft?-1:1)*(sw/2-0.3),'#4a7a3a');
+  }else if(kind===4){ // shuttered unit (closed)
+    TB.box(0.10,2.3,sw,X(0.1),Y+1.2,sfz,'#1f2221');
+    const sc=pick(['#6f7a76','#5a6a60','#7a6a5a','#4a5260'],9);
+    const n=Math.floor(2.2/0.07);
+    for(let i=0;i<n;i++)TB.box(0.04,0.04,sw-0.7,X(0.16),Y+0.1+i*0.07,sfz,i%2?sc:'#5c6662');
+    TB.box(0.2,0.3,sw-0.5,X(0.17),Y+2.45,sfz,'#3a3e3c');                      // roller box
+    TB.box(0.3,0.5,sw+0.4,X(0.17),Y+2.95,sfz,paint);
+    TB.box(0.05,0.3,sw*0.8,X(0.32),Y+2.95,sfz,paint2);
+    TB.box(0.34,0.1,sw+0.58,X(0.2),Y+3.3,sfz,stone);
+    for(const e of[-1,1])TB.box(0.22,2.5,0.18,X(0.15),Y+1.25,sfz+e*(sw/2-0.05),'#a8a190');
+    door('#4a4f4c',false);
+  }else{ // bay-windowed boutique
+    const bw=Math.max(1.8,sw-1.7),bz=sfz+(doorLeft?1:-1)*0.45;
+    TB.box(0.10,2.4,sw,X(0.1),Y+1.3,sfz,'#262a28');
+    TB.box(0.8,0.7,bw,X(0.5),Y+0.37,bz,paint);                               // bay base
+    TB.box(0.1,1.4,bw,X(0.9),Y+1.4,bz,'#1f2423');
+    GB.plane(bw-0.2,1.3,X(0.96),Y+1.42,bz,litShop?glassLit:glassDark,ry);
+    for(let i=0;i<=3;i++)TB.box(0.08,1.45,0.05,X(0.95),Y+1.42,bz-bw/2+bw*i/3,paint2);
+    display(0.7,bw-0.5,bz,Y+0.72,0.8);
+    TB.box(0.95,0.1,bw+0.1,X(0.5),Y+2.18,bz,paint);TB.box(1.0,0.06,bw+0.16,X(0.5),Y+2.26,bz,'#8e8a82');
+    col(Math.min(X(0),X(0.95)),GY,bz-bw/2,Math.max(X(0),X(0.95)),GY+2.3,bz+bw/2,'house');
+    TB.box(0.26,0.5,sw+0.4,X(0.17),Y+2.95,sfz,paint2);TB.box(0.05,0.3,sw*0.8,X(0.31),Y+2.95,sfz,paint);
+    TB.box(0.34,0.1,sw+0.58,X(0.2),Y+3.28,sfz,stone);
+    door(paint,true);
+  }
+}
 function house(x1,x2,zc,lot,faceWest,opts={}){
   const depth=x2-x1,cx=(x1+x2)/2;
   const floors=opts.floors||(rng()<0.45?3:2);
@@ -1494,24 +1688,29 @@ function house(x1,x2,zc,lot,faceWest,opts={}){
   TB.box(depth,h,lot,cx,baseY+h/2,zc,wall);
   TB.prism(depth+0.7,rr(2,2.9),lot+0.4,cx,topY,zc,roof);
   col(x1,baseY,zc-lot/2,x2,topY,zc+lot/2,'house');
-  mapRect(x1,zc-lot/2,x2,zc+lot/2,'#5a4a42');
+  mapRect(x1,zc-lot/2,x2,zc+lot/2,'#5a4a42','bldg');
   const dir=faceWest?-1:1,fx=faceWest?x1:x2,ry=faceWest?-Math.PI/2:Math.PI/2;
   const lit=()=>rng()<0.62;
+  // River-side facade (opts.riverFaceZ): the back wall gets the same framed sashes,
+  // plinth, string course and downpipes as the frontage. Random draws keep their
+  // original order, so the rest of the town is laid out exactly as before.
+  const riverWin=!!(opts.riverFaceZ&&zc>=opts.riverFaceZ[0]&&zc<=opts.riverFaceZ[1]);
+  const bx=faceWest?x2:x1,bdir=-dir,bry=-ry;
   for(let f=0;f<floors;f++){
     const wy=baseY+1.7+f*3.1,n=f===0?2:Math.max(2,Math.floor(lot/3.4));
     for(let k=0;k<n;k++){
       const wz=zc-lot/2+lot*(k+0.5)/n;
       const wc=lit()?['#ffcf6e','#ffb85a','#ffe09a'][(rng()*3)|0]:'#2a3a44';
-      // Recessed sash opening, stone/rendered reveal, projecting sill and fine timber rails.
-      TB.box(0.10,1.55,1.16,fx+dir*0.045,wy,wz,'#c7bca9');
-      GB.plane(0.92,1.24,fx+dir*0.105,wy,wz,wc,ry);
-      TB.box(0.10,0.055,1.26,fx+dir*0.14,wy-0.70,wz,'#a99d8b');
-      TB.box(0.10,0.055,1.26,fx+dir*0.14,wy+0.70,wz,'#d7cbb8');
-      TB.box(0.07,1.34,0.055,fx+dir*0.15,wy,wz-0.46,'#8e887d');
-      TB.box(0.07,1.34,0.055,fx+dir*0.15,wy,wz+0.46,'#8e887d');
-      TB.box(0.08,0.035,0.88,fx+dir*0.16,wy,wz,'#8e887d');
-      if(rng()<0.5)GB.plane(0.9,1.15,(faceWest?x2:x1)-dir*0.04,wy,wz,lit()?'#ffcf6e':'#2a3a44',-ry);
+      sashWindow(fx,dir,ry,wy,wz,wc);
+      const bk=rng()<0.5,bl=bk?lit():false;
+      if(riverWin)sashWindow(bx,bdir,bry,wy,wz,bl?'#ffcf6e':'#2a3a44');
+      else if(bk)GB.plane(0.9,1.15,bx-dir*0.04,wy,wz,bl?'#ffcf6e':'#2a3a44',-ry);
     }
+  }
+  if(riverWin){
+    TB.box(0.20,0.34,lot-0.08,bx+bdir*0.045,baseY+0.17,zc,'#887f70');
+    if(floors>1)TB.box(0.13,0.08,lot-0.06,bx+bdir*0.08,baseY+3.12,zc,'#b9ad99');
+    for(const pz of [zc-lot*0.46,zc+lot*0.46])TB.cyl(0.035,0.035,Math.max(2.4,h-0.5),6,bx+bdir*0.07,baseY+(h-0.5)/2+0.22,pz,'#625f58');
   }
   // Street-facing base course and recessed entrance. The pavement sits slightly
   // above the building datum, so the plinth and threshold bridge that junction.
@@ -1534,21 +1733,8 @@ function house(x1,x2,zc,lot,faceWest,opts={}){
   if(isCommercial){
     const acc=ACCENTS[(rng()*ACCENTS.length)|0];
     const sfz=zc-lot*0.12,sw=Math.max(3.2,Math.min(lot*0.62,lot-2.0));
-    // Dark reveal behind the display window, with a projecting stall-riser and
-    // two individually modelled pilasters instead of a flat pasted-on panel.
-    TB.box(0.10,2.20,sw,fx+dir*0.10,baseY+1.35,sfz,'#292f2d');
-    TB.box(0.07,1.42,sw-0.48,fx+dir*0.18,baseY+1.34,sfz,lit()?'#52605f':'#293b40');
-    // Display-window framing, transom and recessed door reveal add depth at eye level.
-    TB.box(0.12,1.55,0.08,fx+dir*0.23,baseY+1.35,sfz-sw/2+0.20,'#b8aa96');
-    TB.box(0.12,1.55,0.08,fx+dir*0.23,baseY+1.35,sfz+sw/2-0.20,'#b8aa96');
-    TB.box(0.12,0.08,sw-0.32,fx+dir*0.23,baseY+2.08,sfz,'#b8aa96');
-    TB.box(0.12,0.06,sw-0.32,fx+dir*0.23,baseY+0.58,sfz,'#b8aa96');
-    TB.box(0.24,0.42,sw,fx+dir*0.16,baseY+0.34,sfz,'#8f8779');
-    TB.box(0.24,2.72,0.22,fx+dir*0.20,baseY+1.43,sfz-sw/2,'#c6b8a1');
-    TB.box(0.24,2.72,0.22,fx+dir*0.20,baseY+1.43,sfz+sw/2,'#c6b8a1');
-    TB.box(0.26,0.52,sw+0.34,fx+dir*0.19,baseY+2.57,sfz,acc);
-    TB.box(0.30,0.12,sw+0.52,fx+dir*0.24,baseY+2.90,sfz,'#d5c7b1');
-    TB.box(0.18,0.13,sw+0.28,fx+dir*0.20,baseY+0.72,sfz,'#5a4e40');
+    const litShop=lit(); // single draw, as before
+    shopfront({fx,dir,ry,baseY,sfz,sw,acc,litShop,zc,x1,lot});
     // Blank fascia: no fictional shop names are generated.
   }else if(rng()<0.55&&lot>9){
     const acc=ACCENTS[(rng()*ACCENTS.length)|0];
@@ -1722,6 +1908,19 @@ function addQuayWalk(x1,x2,z1,z2,style,material){
   for(let z=z1+joint;z<z2;z+=joint){
     TB.box(x2-x1-0.12,0.008,0.018,xc,GY+0.086,z,style==='block'?'#716f68':'#77746b');
   }
+  if(style!=='block'){
+    // Cast-in-situ flags: the river-side strip (against the coping) is a shade darker
+    // and damper; bays vary slightly in tone so the promenade reads as weathered
+    // concrete rather than one flat plane.
+    const xs=x1+1.8,bands=[['#7e796f','#86817a','#77736a','#827d73'],['#948f84','#9c978c','#8d887d','#99948a']];
+    [[x1,xs],[xs,x2]].forEach(([a,b],s)=>{
+      let j=0;
+      for(let z=z1;z<z2-0.2;z+=joint,j++){
+        const zz=Math.min(z2,z+joint);
+        TB.box(b-a-0.04,0.004,zz-z-0.03,(a+b)/2,GY+0.082,(z+zz)/2,bands[s][(j*5+s*3+(j*j)%3)%4]);
+      }
+    });
+  }
 }
 function buildGround(){
   // Urban banks and river bed remain tied to the existing game geography.
@@ -1767,8 +1966,13 @@ function buildGround(){
   // The cathedral-side waterfront is a tighter 5.6 m promenade. A separate
   // Cathedral Road carriageway sits landward of it, leaving the church clear.
   addQuayWalk(29.2,34.8,quayStart,quayEnd,'concrete','existing cast-in-situ concrete paving');
-  mapRect(29.2,quayStart,34.8,quayEnd,'#8d887d');
-  mapRect(-40.4,quayStart,-29.2,quayEnd,'#8d887d');
+  mapRect(29.2,quayStart,34.8,quayEnd,'#8d887d','walk');
+  mapRect(-40.4,quayStart,-29.2,quayEnd,'#8d887d','walk');
+  // Footway between the promenade and the cathedral-side frontages, previously bare bank
+  // colour. Broken at the South town cross street (z≈−33), where the carriageway takes over.
+  addPathRibbon([[36.4,-66],[36.4,-39.6]],3.2,'#7d786e',GY+0.04,'stone setts');
+  addPathRibbon([[36.4,-26.4],[36.4,26]],3.2,'#7d786e',GY+0.04,'stone setts');
+  for(let z=-65;z<26;z+=1.2){if(z>-40&&z<-26)continue;TB.box(3.2,0.004,0.03,36.4,GY+0.042,z,'#67635b');}
 
   // Main town streets retain the published 5.5 m carriageway reference and
   // separate pedestrian margins. Pearse Street is split around the cathedral:
@@ -1883,6 +2087,14 @@ function buildGround(){
     });
     batchQuad(TB,pts,color);
   }
+  // Double yellow lines along the cathedral-side kerb of Cathedral Road.
+  if(cathedralRoad){
+    const c=cathedralRoad.centre!==undefined?cathedralRoad.centre:39.6,lane=cathedralRoad.laneHalf;
+    for(const [z1,z2] of[[-190,-122],[-114,-84]])for(let z=z1;z<z2;z+=4){
+      const zb=Math.min(z2,z+4);
+      for(const [o1,o2] of[[lane-.70,lane-.60],[lane-.50,lane-.40]])surfaceQuadOn(cathedralRoad,c+o1,z,c+o2,zb,.005,'#c9ab35');
+    }
+  }
   if(pearse){
     const c=pearse.centre,lane=pearse.laneHalf;
     const segs=[[-76,-41],[-25,-1.6],[30,119.5],[134.5,192]];
@@ -1941,11 +2153,42 @@ function buildGround(){
     }
   }
 
+  // Road wear: polished wheel tracks in each lane (same textured batch as the carriageway so the
+  // grain continues through them) and white dashed centre lines on the streets that lacked one.
+  {
+    const laneQuad=(st,o1,o2,a,b,batch,lift,color)=>{
+      const cx=(st.axis==='z'?st.centre+(o1+o2)/2:(a+b)/2),cz=(st.axis==='z'?(a+b)/2:st.centre+(o1+o2)/2);
+      if(junctionPlanAt(cx,cz))return;
+      const raw=st.axis==='z'?[[st.centre+o1,a],[st.centre+o2,a],[st.centre+o2,b],[st.centre+o1,b]]:[[a,st.centre+o1],[a,st.centre+o2],[b,st.centre+o2],[b,st.centre+o1]];
+      batchQuad(batch,raw.map(([x,z])=>{const q=evaluateStreetSurface(st,x,z);return[x,(q?q.height:GY)+lift,z];}),color);
+    };
+    for(const st of STREET_SURFACES){
+      if(st.type!=='urban')continue;
+      const track=new THREE.Color(st.asphaltColor||'#414440').multiplyScalar(0.86).getStyle();
+      const two=st.laneHalf>=2.5;
+      const lanes=two?[-st.laneHalf/2,st.laneHalf/2]:[0];
+      for(let a=st.start+1;a<st.end-1;a+=5){
+        const b=Math.min(st.end-1,a+5);
+        for(const lc of lanes)for(const t of[-0.85,0.85])laneQuad(st,lc+t-0.24,lc+t+0.24,a,b,RB,0.0035,track);
+      }
+      if(two&&st.id!=='pearse-street'&&st.id!=='pearse-south'&&st.id!=='cathedral-road'){
+        for(let a=st.start+3;a<st.end-4;a+=7.5)laneQuad(st,-0.07,0.07,a,a+3,TB,0.006,'#e6e1d1');
+      }
+    }
+  }
+  // Tree pits: a granite surround and iron grille where street trees stand on footpaths.
+  for(const [tx,tz] of[[62.9,-78],[62.9,58],[62.9,104],[62.9,168],[51.4,-60],[51.4,135]]){
+    const y=groundYAt(tx,tz);
+    TB.box(1.3,0.03,1.3,tx,y+0.012,tz,'#8e897d');
+    TB.box(0.95,0.03,0.95,tx,y+0.03,tz,'#2a2e2c');
+    for(let k=-2;k<=2;k++){TB.box(0.9,0.012,0.03,tx,y+0.05,tz+k*0.18,'#4a4f4a');}
+  }
+
   // Paving aprons, parks and landmark forecourts remain separate from road surfaces.
-  TB.box(42,0.06,74,99,GY+0.02,81,'#9a8a70');mapRect(78,44,120,118,'#9a8a70');
-  TB.box(50,0.07,90,135,GY+0.02,195,'#3f5a35');mapRect(110,150,160,240,'#3f5a35');
-  TB.box(34,0.07,100,-95,GY+0.02,90,'#3f5a35');mapRect(-112,40,-78,140,'#3f5a35');
-  TB.box(68.5,0.07,76,78.75,GY+0.02,-150,'#46603c');mapRect(44.5,-188,113,-112,'#46603c');
+  TB.box(42,0.06,74,99,GY+0.02,81,'#9a8a70');mapRect(78,44,120,118,'#9a8a70','park');
+  TB.box(50,0.07,90,135,GY+0.02,195,'#3f5a35');mapRect(110,150,160,240,'#3f5a35','park');
+  TB.box(34,0.07,100,-95,GY+0.02,90,'#3f5a35');mapRect(-112,40,-78,140,'#3f5a35','park');
+  TB.box(68.5,0.07,76,78.75,GY+0.02,-150,'#46603c');mapRect(44.5,-188,113,-112,'#46603c','park');
   TB.box(13,0.08,22,35.5,GY+0.03,-118,'#9a8a70');
   // A lightly winding path gives the east-side green space a real pedestrian route.
   addPathRibbon([[116,164],[123,176],[132,188],[143,202],[151,222]],2.35,'#9b9688',GY+0.12,'park gravel path');
@@ -1997,7 +2240,7 @@ function buildBridge(){
   // Bridge deck is split into a road lane and pedestrian margins; its profile
   // follows the existing arch rather than flattening the crossing.
   addProfileRun('x',0,-40,40,bridgeProfile,0,deckY);
-  mapRect(-40,-3.05,40,3.05,'#414542');
+  mapRect(-40,-3.05,40,3.05,'#414542','road');
   [-20,0,20].forEach(x=>{
     TB.box(3,3.8,12.4,x,0.5,0,'#6a6a5e');col(x-1.5,-1.4,-6.2,x+1.5,2.4,6.2,'pier');
     TB.cyl(1.9,1.9,3.8,3,x,0.5,7.15,'#9a9488');
@@ -2024,7 +2267,7 @@ function buildUpperBridge(){
     TB.box(4.02,0.1,0.5,xc,yT+1.03,-190.1,'#c4beb0');TB.box(4.02,0.1,0.5,xc,yT+1.03,-201.9,'#c4beb0');
   }
   addProfileRun('x',-196,-38,38,bridgeProfile,0,deckYU);
-  mapRect(-38,-199,38,-193,'#414542');
+  mapRect(-38,-199,38,-193,'#414542','road');
   [-22.8,-7.6,7.6,22.8].forEach(x=>{
     TB.box(2.2,3.2,12.4,x,0.4,-196,'#6a6a5e');col(x-1.1,-1.2,-202.2,x+1.1,2.0,-189.8,'pier');
     TB.cyl(1.3,1.3,3.2,3,x,0.4,-189.1,'#9a9488');
@@ -2043,8 +2286,39 @@ function buildWeir(){
   TB.box(55,1.1,3,0,0.55,-245,'#7a746a');col(-27.5,0,-246.5,27.5,1.1,-243.5,'weir');
   TB.box(55,0.7,2,0,0.35,-247.5,'#6a6a5e');col(-27.5,0,-248.5,27.5,0.7,-246.5,'weir');
   TB.box(55,0.35,2,0,0.175,-249.5,'#5a5a50');col(-27.5,0,-250.5,27.5,0.35,-248.5,'weir');
-  mapRect(-27.5,-246.5,27.5,-243.5,'#c8d8d4');
+  mapRect(-27.5,-246.5,27.5,-243.5,'#c8d8d4','water');
   spudSpots.push([-6,1.6,-245]);
+}
+function buildFootbridge(){
+  // Salmon Weir Bridge: OSM records a 69 m foot/cycle bridge (layer 1) over the Moy at the
+  // Ridge Pool weir. Modern steel through-truss; form, colour and exact position are model
+  // estimates [M] — the game's axis-aligned river puts it just downstream of the weir crest.
+  const zc=-240,steel='#8d979c',deck='#5f6a64';
+  TB.box(56,.22,3.0,0,deckF(0)-.11,zc,deck);
+  TB.box(56,.5,.3,0,deckF(0)-.4,zc-1.3,steel);TB.box(56,.5,.3,0,deckF(0)-.4,zc+1.3,steel);
+  for(const sd of[-1,1]){
+    const rz=zc+sd*1.45;
+    TB.box(56,.12,.14,0,deckF(0)+1.35,rz,steel);
+    TB.box(56,.07,.07,0,deckF(0)+.45,rz,steel);
+    for(let x=-27;x<=27;x+=3){
+      TB.box(.09,1.35,.09,x,deckF(0)+.68,rz,steel);
+      if(x<27)TB.box(.06,1.5,.06,x+1.5,deckF(0)+.68,rz,steel,0,(Math.floor((x+27)/3)%2?1:-1)*.62);
+    }
+    // ramps: continuous handrail at deck height
+    for(const sx of[-1,1]){
+      const xa=sx*28,xb=sx*36,len=8.1,ang=Math.atan2(1.9,8);
+      TB.box(len,.22,3.0,sx*32,deckF(sx*32)-.11,zc,deck,0,-sx*ang);
+      TB.box(len,.1,.1,sx*32,deckF(sx*32)+1.1,rz,steel,0,-sx*ang);
+      for(let k=1;k<4;k++){const x=sx*(28+k*2);TB.box(.07,1.1,.07,x,deckF(x)+.55,rz,steel);}
+    }
+    col(-28,deckF(0),rz-.08,28,deckF(0)+1.4,rz+.08,'footbridge');
+    for(const sx of[-1,1])for(let k=0;k<4;k++){
+      const x1=Math.min(sx*(28+k*2),sx*(30+k*2)),x2=Math.max(sx*(28+k*2),sx*(30+k*2)),h=deckF(sx*(29+k*2));
+      col(x1,GY,rz-.08,x2,h+1.2,rz+.08,'footbridge');
+    }
+  }
+  addSign('SALMON WEIR BRIDGE',0,deckF(0)+2.6,zc-1.5,0,8,'#2a3a40','#f3e9d6');
+  mapRect(-36,zc-1.5,36,zc+1.5,'#8d979c','prop');
 }
 function buildCathedral(){
   // Metric reconstruction informed by the NIAH description and the Qwen companion model.
@@ -2511,22 +2785,67 @@ function buildCathedral(){
   // a clear pedestrian route from Cathedral Road to the west entrance.
   TB.box(31.5,.08,6.2,62,GY+.04,-121.0,'#aaa69c');
   // Asphalt parking court; the white bay lines are individual markings, not walls.
-  TB.box(28.0,.07,16.0,62,GY+.035,-109.0,'#444844');
-  for(let i=0;i<=10;i++){
-    const x=48.2+i*2.76;
-    TB.box(.055,.014,7.2,x,GY+.078,-112.1,'#deddd3');
-  }
+  // Model extension (reference photo shows a larger court): the court runs 13.5 m
+  // further east, past the mid planter island, with the same single bank of bays.
+  TB.box(41.5,.07,16.0,68.75,GY+.035,-109.0,'#444844');
+  const bayX=[];
+  for(let i=0;i<=10;i++)bayX.push(48.2+i*2.76);
+  for(let i=0;i<5;i++)bayX.push(77.6+i*2.76);
+  bayX.forEach(x=>TB.box(.055,.014,7.2,x,GY+.078,-112.1,'#deddd3'));
   TB.box(27.8,.014,.055,62,GY+.078,-115.7,'#deddd3');
   TB.box(27.8,.014,.055,62,GY+.078,-108.5,'#deddd3');
+  TB.box(13.1,.014,.055,82.9,GY+.078,-115.7,'#deddd3');
+  TB.box(13.1,.014,.055,82.9,GY+.078,-108.5,'#deddd3');
+  // Worn asphalt: a darker, patched bay row and a lighter aisle, so the court isn't one flat tone.
+  TB.box(41.2,.004,7.0,68.75,GY+.072,-112.1,'#3f433f');
+  TB.box(41.2,.004,5.2,68.75,GY+.072,-104.4,'#4a4e4a');
   // Kerbed ends and a short planted edge soften the asphalt against the street.
   TB.box(.20,.20,16.3,47.95,GY+.10,-109.0,'#9c978b');
-  TB.box(.20,.20,16.3,76.05,GY+.10,-109.0,'#9c978b');
-  TB.box(28.2,.18,.20,62,GY+.09,-100.9,'#9c978b');
+  TB.box(.20,.20,16.3,89.65,GY+.10,-109.0,'#9c978b');
+  var carCols=['#8a2f2a','#2f4a6a','#c9c9c2','#3a3d3b','#6a6f72','#b8b2a0','#2a5a4a'];
+  // South kerb now only closes the bank-B gap east of the spur; bank B itself opens onto the aisle.
+  TB.box(13.65,.18,.20,82.825,GY+.09,-100.9,'#9c978b');
+  // Bank B (reference aerial: nose-to-nose double row): a second bay row south of the aisle, split by the access spur.
+  for(const [bx1,bx2] of[[47.95,58.0],[66.0,76.0]]){
+    TB.box(bx2-bx1,.07,7.4,(bx1+bx2)/2,GY+.035,-97.2,'#444844');
+    TB.box(bx2-bx1-.2,.004,7.0,(bx1+bx2)/2,GY+.072,-97.3,'#3f433f');
+    TB.box(bx2-bx1,.014,.055,(bx1+bx2)/2,GY+.078,-100.7,'#deddd3');
+    TB.box(bx2-bx1,.18,.20,(bx1+bx2)/2,GY+.09,-93.6,'#9c978b');
+  }
+  const bayB=[];
+  for(let i=0;i<=3;i++)bayB.push(48.2+i*2.76);
+  for(let i=0;i<=3;i++)bayB.push(66.2+i*2.76);
+  bayB.forEach(x=>TB.box(.055,.014,6.6,x,GY+.078,-97.3,'#deddd3'));
+  for(let k=0;k<bayB.length;k++){
+    const h=((k*53+29)*2654435761>>>0)%100;
+    if(h<45)continue;
+    const cx=bayB[k]+1.38,cz=-97.3,cc=carCols[h%carCols.length];
+    TB.box(1.72,.62,4.2,cx,GY+.07+.46,cz,cc);
+    TB.box(1.54,.5,2.3,cx,GY+.07+1.0,cz-.15,cc);
+    TB.box(1.56,.38,2.1,cx,GY+.07+1.02,cz-.15,'#27343a');
+    for(const wx of[-.78,.78])for(const wz of[-1.3,1.3])TB.push(new THREE.CylinderGeometry(.31,.31,.2,8),cx+wx,GY+.07+.31,cz+wz,'#1a1a18',0,Math.PI/2);
+    col(cx-.88,GY,cz-2.1,cx+.88,GY+1.35,cz+2.1,'parked');
+    mapRect(cx-.88,cz-2.1,cx+.88,cz+2.1,'#3a3d3b','prop');
+  }
+  // Parked cars (model): deterministic occupancy, nose-in, kept off the shared RNG.
+  for(let k=0;k<bayX.length;k++){
+    if(k===10||k===14)continue; // no bay across the island gap or beyond the end kerb
+    const h=((k*37+11)*2654435761>>>0)%100;
+    if(h<42)continue;
+    const cx=bayX[k]+2.76/2,cz=-112.1,cc=carCols[h%carCols.length];
+    TB.box(1.72,.62,4.2,cx,GY+.07+.46,cz,cc);
+    TB.box(1.54,.5,2.3,cx,GY+.07+1.0,cz+.15,cc);
+    TB.box(1.56,.38,2.1,cx,GY+.07+1.02,cz+.15,'#27343a');
+    for(const wx of[-.78,.78])for(const wz of[-1.3,1.3])TB.push(new THREE.CylinderGeometry(.31,.31,.2,8),cx+wx,GY+.07+.31,cz+wz,'#1a1a18',0,Math.PI/2);
+    col(cx-.88,GY,cz-2.1,cx+.88,GY+1.35,cz+2.1,'parked');
+    mapRect(cx-.88,cz-2.1,cx+.88,cz+2.1,'#3a3d3b','prop');
+  }
   TB.box(31.5,.15,.22,62,GY+.075,-124.0,'#77776f');
   // Low granite planters and modest street trees frame the outer parking bays.
   TB.box(1.15,.42,5.4,47.7,GY+.21,-105.0,'#8f8b80');
   TB.box(1.15,.42,5.4,76.3,GY+.21,-105.0,'#8f8b80');
-  treeSpots.push([47.7,-105.0,.82],[76.3,-105.0,.82]);
+  TB.box(1.15,.42,5.4,89.0,GY+.21,-105.0,'#8f8b80');
+  treeSpots.push([47.7,-105.0,.82],[76.3,-105.0,.82],[89.0,-105.0,.8]);
   // The marked bays are separated from the pedestrian entrance path by a clear apron.
 
   // Ground collision follows the actual masses rather than one oversized rectangle.
@@ -2543,18 +2862,45 @@ function buildCathedral(){
   col(70.15,GY,-141.9,74.15,GY+6.3,-138.2,'cathedral-porch');
   col(92.45,GY,-155.9,101.85,GY+12.0,-144.1,'cathedral-chancel');
   // The minimap uses a rotated cruciform footprint rather than a rectangular block.
-  mapRect(48.0,-154.55,56.75,-145.45,'#b8a88d');
-  mapRect(56.1,-158.55,92.95,-141.45,'#b8a88d');
-  mapRect(85.55,-166.6,93.75,-158.2,'#b8a88d');
-  mapRect(85.55,-141.8,93.75,-133.4,'#b8a88d');
-  mapRect(92.45,-155.9,101.85,-144.1,'#b8a88d');
-  mapRect(92.45,-161.5,101.85,-155.9,'#b8a88d');
-  mapRect(92.45,-144.1,101.85,-138.5,'#b8a88d');
-  mapRect(70.15,-141.9,74.15,-138.2,'#b8a88d');
+  mapRect(48.0,-154.55,56.75,-145.45,'#b8a88d','landmark');
+  mapRect(56.1,-158.55,92.95,-141.45,'#b8a88d','landmark');
+  mapRect(85.55,-166.6,93.75,-158.2,'#b8a88d','landmark');
+  mapRect(85.55,-141.8,93.75,-133.4,'#b8a88d','landmark');
+  mapRect(92.45,-155.9,101.85,-144.1,'#b8a88d','landmark');
+  mapRect(92.45,-161.5,101.85,-155.9,'#b8a88d','landmark');
+  mapRect(92.45,-144.1,101.85,-138.5,'#b8a88d','landmark');
+  mapRect(70.15,-141.9,74.15,-138.2,'#b8a88d','landmark');
   spudSpots.push([46.5,GY+1.3,-150]);
   spudSpots.push([72.15,GY+6.45,-140.05]);
   addSign('ST MUREDACH\'S',73,GY+4.6,-128.5,0,6,'#2a2018','#ffcf6e');
   lamp(43.4,-116);lamp(43.4,-188);
+  // Close boundary (Street View, Oct 2024): low dark-grey stone wall topped with black iron
+  // railings, piers and a gate on the tower axis; flagpoles inside the close. Positions [M].
+  {
+    const wx=44.8,wallC='#5e605c',iron='#16181a';
+    const seg=(z1,z2)=>{
+      const L=z2-z1,zc=(z1+z2)/2;
+      TB.box(.46,.78,L,wx,GY+.39,zc,wallC);
+      TB.box(.56,.08,L,wx,GY+.8,zc,'#74766f');
+      TB.box(.04,.04,L,wx,GY+1.32,zc,iron);
+      TB.box(.04,.04,L,wx,GY+.95,zc,iron);
+      for(let z=z1+.1;z<=z2;z+=.16)TB.box(.025,.55,.025,wx,GY+1.08,z,iron);
+      for(let z=z1;z<=z2+.01;z+=2.4){
+        TB.box(.2,.62,.2,wx,GY+1.1,z,'#74766f');
+        TB.cone(.07,.18,4,wx,GY+1.5,z,iron);
+      }
+      col(wx-.25,GY,z1,wx+.25,GY+1.4,z2,'close-wall');
+      mapRect(wx-.25,z1,wx+.25,z2,'#5e605c','prop');
+    };
+    seg(-176,-151.6);seg(-148.4,-126);
+    for(const z of[-151.6,-148.4]){TB.box(.55,1.9,.55,wx,GY+.95,z,'#6a6c66');TB.box(.7,.12,.7,wx,GY+1.95,z,'#7d7f78');TB.cone(.14,.3,4,wx,GY+2.15,z,iron);}
+    TB.box(3.4,.05,2.4,46.5,GY+.045,-150,'#9c978b');
+    for(let i=0;i<6;i++){
+      const fz=-141+i*1.8;
+      TB.cyl(.04,.05,7.2,6,46.4,GY+3.6,fz,'#c8c9c6');
+      TB.push(new THREE.SphereGeometry(.09,6,5),46.4,GY+7.3,fz,'#d8b24a');
+    }
+  }
   // Trees are kept outside the rotated footprint and off the riverside path.
   [[47.5,-188],[92,-186],[91,-118],[51,-128]].forEach(([x,z])=>treeSpots.push([x,z,rand()*.25+.8]));
   // Mature tree lines along both quays, kept clear of steps, the bridge,
@@ -2594,21 +2940,38 @@ function buildAbbey(){
   col(45.0,GY,southZ-.31,55.5,GY+2.7,southZ+.31,'abbey-wall');
   col(54.7,GY,-184.8,55.5,GY+2.35,-177.2,'abbey-wall');
   col(52.4,GY,-177.2,55.1,GY+1.3,-176.6,'abbey-wall');
-  mapRect(45.0,southZ-.4,55.7,-176.5,'#9a8f7c');
+  mapRect(45.0,southZ-.4,55.7,-176.5,'#9a8f7c','landmark');
 }
 function buildHumbert(){
   TB.box(2.6,1,2.6,35.5,GY+0.5,-118,'#8a8478');
   TB.cyl(0.45,0.75,5.4,4,35.5,GY+1+2.7,-118,'#9a9488',Math.PI/4);
   TB.cone(0.68,1.1,4,35.5,GY+6.4+0.55,-118,'#9a9488',Math.PI/4);
-  col(34.2,GY,-119.3,36.8,GY+8,-116.7,'monument');mapRect(34.2,-119.3,36.8,-116.7,'#c8b860');
+  col(34.2,GY,-119.3,36.8,GY+8,-116.7,'monument');mapRect(34.2,-119.3,36.8,-116.7,'#c8b860','landmark');
   addSign('HUMBERT 1798',35.5,GY+1.6,-116.6,0,3,'#2a2018','#f3e9d6');
 }
 function buildJackieClarke(){
   const x1=38,x2=50,z1=46,z2=76,h=12;
-  TB.box(12,h,30,44,GY+h/2,61,'#e8d8a8');
-  TB.box(12.6,0.7,30.6,44,GY+h+0.35,61,'#c8b888');
-  col(x1,GY,z1,x2,GY+h,z2,'jc');mapRect(x1,z1,x2,z2,'#d8b850');
-  for(let f=0;f<3;f++)for(let k=0;k<5;k++)GB.plane(1.2,2.2,37.94,GY+2+f*3.4,50+k*5.6,f===2?'#ffcf6e':'#ffe09a',-Math.PI/2);
+  // Former Provincial Bank (OSM: architect Thomas Manly Deane, 1881, three storeys): a formal
+  // three-storey ashlar frontage — plinth, quoins, string courses, framed bays, cornice and
+  // balustraded parapet. Stone colour and ornament are model estimates [M].
+  const jcStone='#d6cdb6',jcDress='#b9b09a';
+  TB.box(12,h,30,44,GY+h/2,61,jcStone);
+  TB.box(.5,1.0,30.5,37.78,GY+.5,61,'#8f887b');
+  for(const qz of[46.3,75.7])for(let q=0;q<12;q++)TB.box(.18,.9,q%2?.55:.85,37.93,GY+1.45+q*.95,qz+(qz<60?1:-1)*((q%2?.55:.85)/2-.3),jcDress);
+  for(const sy of[4.0,8.0])TB.box(.28,.3,30.4,37.86,GY+sy,61,jcDress);
+  TB.box(.8,.45,30.9,37.6,GY+h-.2,61,jcDress);
+  TB.box(.3,.95,30.4,37.85,GY+h+.55,61,jcDress);
+  for(let b=0;b<31;b++)TB.box(.14,.7,.16,37.72,GY+h+.5,46.3+b*.98,'#c9c0aa');
+  TB.box(12.6,0.3,30.6,44,GY+h+1.05,61,'#c8b888');
+  col(x1,GY,z1,x2,GY+h,z2,'jc');mapRect(x1,z1,x2,z2,'#d8b850','landmark');
+  for(let f=0;f<3;f++)for(let k=0;k<5;k++){
+    const wy=GY+2+f*4.0,wz=50+k*5.6;
+    GB.plane(1.2,f===0?2.6:2.2,37.94,wy,wz,f===2?'#ffcf6e':'#ffe09a',-Math.PI/2);
+    TB.box(.2,.3,1.9,37.9,wy+(f===0?1.5:1.3),wz,jcDress);
+    TB.box(.3,.16,1.9,37.85,wy-(f===0?1.4:1.2),wz,jcDress);
+    for(const dz of[-.7,.7])TB.box(.16,f===0?2.6:2.2,.16,37.92,wy,wz+dz,jcDress);
+    if(f===0)TB.box(.24,.22,.5,37.88,wy+1.7,wz,jcDress);
+  }
   TB.box(0.3,3,2,37.9,GY+1.5,61,'#2a4a3a');
   TB.prism(3,1.2,3.4,37.6,GY+3.1,61,'#c8b888',Math.PI/2);
   addSign('JACKIE CLARKE COLLECTION',37.8,GY+4.4,61,-Math.PI/2,9,'#2a4a3a','#f3e9d6');
@@ -2621,7 +2984,7 @@ function buildJackieClarke(){
 function buildIceHouse(){
   TB.box(16,9.5,36,-46,GY+4.75,-172,'#9aa4a0');
   TB.prism(17,3.2,37,-46,GY+9.5,-172,'#3a4a58');
-  col(-54,GY,-190,-38,GY+9.5,-154,'icehouse');mapRect(-54,-190,-38,-154,'#7fb8b0');
+  col(-54,GY,-190,-38,GY+9.5,-154,'icehouse');mapRect(-54,-190,-38,-154,'#7fb8b0','landmark');
   for(let k=0;k<6;k++)GB.plane(1.1,1.6,-37.94,GY+5.5,-186+k*5.6,k%2?'#ffcf6e':'#2a3a44',Math.PI/2);
   // glass wing
   TB.box(6,4,14,-35,GY+2,-166,'#22333a');
@@ -2631,7 +2994,7 @@ function buildIceHouse(){
   // jetty
   TB.box(12.4,0.25,3.2,-23,1.5,-166,'#6a5a42');col(-29.2,1.3,-167.6,-16.8,1.63,-164.4,'jetty');
   [[-27,-167],[-20,-167],[-27,-165],[-20,-165]].forEach(([x,z])=>TB.cyl(0.14,0.14,2.4,6,x,0.4,z,'#3a3226'));
-  mapRect(-29.2,-167.6,-16.8,-164.4,'#6a5a42');
+  mapRect(-29.2,-167.6,-16.8,-164.4,'#6a5a42','landmark');
   spudSpots.push([-18.4,2.1,-166]);
   lamp(-33,-150);
 }
@@ -2639,7 +3002,7 @@ function buildBelleek(){
   // castle
   TB.box(34,13,16,80,GY+6.5,-560,'#a8a094');
   TB.prism(17,4,35,80,GY+13,-560,'#3a3a44',Math.PI/2);
-  col(63,GY,-568,97,GY+13,-552,'castle');mapRect(63,-568,97,-552,'#c8a860');
+  col(63,GY,-568,97,GY+13,-552,'castle');mapRect(63,-568,97,-552,'#c8a860','landmark');
   [[64,-553],[96,-553]].forEach(([x,z])=>{TB.cyl(2.6,2.9,18,8,x,GY+9,z,'#9a9488');TB.cone(3.2,5,8,x,GY+18+2.5,z,'#2a3a44');col(x-2.6,GY,z-2.6,x+2.6,GY+18,z+2.6,'turret');});
   for(let k=0;k<6;k++)GB.plane(1.2,2,68+k*4.8,GY+7,-551.94,k%3?'#ffcf6e':'#2a3a44',0);
   GB.plane(1.2,2,68,GY+3.4,-551.94,'#ffcf6e',0);GB.plane(1.2,2,92,GY+3.4,-551.94,'#ffcf6e',0);
@@ -2670,7 +3033,7 @@ function buildBelleek(){
   }
 }
 function buildTown(){
-  row(38,50,-260,240,false,[[-205,-67],[26,40],[44,78],[120,134]],{commercial:true});
+  row(38,50,-260,240,false,[[-205,-67],[26,40],[44,78],[120,134]],{commercial:true,riverFaceZ:[-70,30]});
   row(64,78,-260,240,true,[[-205,-67],[26,40],[44,78],[120,134]],{commercial:true});
   row(88,104,-20,200,true,[[44,118]],{});
   row(-66,-52,-100,190,false,[[-20,-8],[80,92]],{});
@@ -2711,7 +3074,25 @@ function buildTown(){
   // positions are model estimates, kept clear of lamps, planters and junctions).
   [[62.9,-78],[62.9,58],[62.9,104],[62.9,168],[51.4,-60],[51.4,135]].forEach(([x,z])=>treeSpots.push([x,z,0.55]));
 }
+function quayInfillTrees(){
+  // Model estimate: the reference aerial shows a regular tree line along the east quay and
+  // Cathedral Road; existing spots are ~90 m apart. Fill between them, clear of lamps (every
+  // 48 m from z=-192), benches, the two cross streets, the quay steps and the spawn.
+  const lampZ=[],benchZ=[-30,60,150],have=treeSpots.filter(t=>t[0]===30).map(t=>t[1]);
+  for(let z=-192;z<=192;z+=48)lampZ.push(z);
+  const out=[];
+  for(let z=-196;z<=24;z+=14){
+    const clear=a=>a.every(v=>Math.abs(z-v)>5);
+    if(!clear(lampZ)||!clear(benchZ)||!clear(have))continue;
+    if(Math.abs(z+33)<9||Math.abs(z-33)<9||Math.abs(z+118)<5||Math.abs(z+18)<5)continue;
+    out.push([30.0,z,0.8+((z*7919)&3)*0.07]);
+  }
+  return out;
+}
 function buildTrees(){
+  const baseN=treeSpots.length;
+  treeSpots.push(...quayInfillTrees());
+  const xr=mulberry32(77031);
   const n=treeSpots.length;
   const cg=new THREE.IcosahedronGeometry(1,0);
   const cm=new THREE.MeshStandardMaterial({flatShading:true,roughness:0.95});
@@ -2723,11 +3104,12 @@ function buildTrees(){
   const greens=[0x3f6a35,0x4a7a3a,0x5a8a44,0x3a5a44,0x6a8a3a,0x8a7a30];
   treeSpots.forEach(([x,z,s],i)=>{
     const th=2.2*s+1.2,gy=groundYAt(x,z);
-    Q.setFromEuler(new THREE.Euler(0,rng()*6.28,0));
+    const R=i<baseN?rng:xr; // infill trees use their own stream so existing trees are unchanged
+    Q.setFromEuler(new THREE.Euler(0,R()*6.28,0));
     M.compose(V.set(x,gy+th,z),Q,SV.set(1,th,1));treesTrunk.setMatrixAt(i,M);
     const cr=1.6*s+0.8;
-    M.compose(V.set(x,gy+th+cr*0.7,z),Q,SV.set(cr,cr*rr(1,1.4),cr));treesCanopy.setMatrixAt(i,M);
-    treesCanopy.setColorAt(i,new THREE.Color(greens[(rng()*greens.length)|0]));
+    M.compose(V.set(x,gy+th+cr*0.7,z),Q,SV.set(cr,cr*(i<baseN?rr(1,1.4):1+0.4*xr()),cr));treesCanopy.setMatrixAt(i,M);
+    treesCanopy.setColorAt(i,new THREE.Color(greens[(R()*greens.length)|0]));
   });
   treesCanopy.castShadow=true;treesTrunk.castShadow=true;
   treesCanopy.instanceMatrix.needsUpdate=true;treesTrunk.instanceMatrix.needsUpdate=true;
@@ -3576,9 +3958,42 @@ function buildMapBase(){
   // flow arrows
   x.strokeStyle='rgba(159,216,212,.35)';x.lineWidth=2;
   for(let z=-580;z<280;z+=90){const px=X(0),pz=Z(z);x.beginPath();x.moveTo(px-6,pz+8);x.lineTo(px,pz);x.lineTo(px+6,pz+8);x.stroke();}
-  // rects
-  mapRects.forEach(r=>{x.fillStyle=r.c;x.globalAlpha=0.85;x.fillRect(X(r.x1),Z(r.z1),(r.x2-r.x1)*sx,(r.z2-r.z1)*sz);});
-  x.globalAlpha=1;
+  // Layered, tidied town plan: parks, then footpaths and quays, carriageways, buildings,
+  // landmarks, and only the larger props. Roads get kerb edges and centre lines; buildings an outline.
+  const rects=(layer,fn)=>mapRects.forEach(r=>{if((r.layer||'prop')===layer)fn(r,X(r.x1),Z(r.z1),(r.x2-r.x1)*sx,(r.z2-r.z1)*sz);});
+  rects('park',(r,px,pz,w,h)=>{x.fillStyle=r.c;x.globalAlpha=.55;x.fillRect(px,pz,w,h);x.globalAlpha=1;});
+  // Footpaths drawn from the street registry (pale bands either side of each carriageway).
+  x.fillStyle='#4f5a52';
+  STREET_SURFACES.forEach(st=>{
+    if(st.axis==='z')x.fillRect(X(st.centre-st.half),Z(st.start),2*st.half*sx,(st.end-st.start)*sz);
+    else x.fillRect(X(st.start),Z(st.centre-st.half),(st.end-st.start)*sx,2*st.half*sz);
+  });
+  rects('walk',(r,px,pz,w,h)=>{x.fillStyle='#6b7268';x.fillRect(px,pz,w,h);});
+  rects('road',(r,px,pz,w,h)=>{x.fillStyle='#2c312f';x.fillRect(px,pz,w,h);});
+  // Centre lines on streets wide enough for two lanes.
+  x.strokeStyle='rgba(225,220,200,.38)';x.lineWidth=1;x.setLineDash([5,6]);
+  STREET_SURFACES.forEach(st=>{
+    if(!(st.laneHalf>=2.5))return;x.beginPath();
+    if(st.axis==='z'){x.moveTo(X(st.centre),Z(st.start));x.lineTo(X(st.centre),Z(st.end));}
+    else{x.moveTo(X(st.start),Z(st.centre));x.lineTo(X(st.end),Z(st.centre));}
+    x.stroke();
+  });
+  x.setLineDash([]);
+  rects('bldg',(r,px,pz,w,h)=>{x.fillStyle='#6a584c';x.fillRect(px,pz,w,h);x.strokeStyle='#2a2018';x.lineWidth=1;x.strokeRect(px+.5,pz+.5,w-1,h-1);});
+  rects('landmark',(r,px,pz,w,h)=>{x.fillStyle=r.c;x.fillRect(px,pz,w,h);x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=1;x.strokeRect(px+.5,pz+.5,w-1,h-1);});
+  rects('water',(r,px,pz,w,h)=>{x.fillStyle=r.c;x.fillRect(px,pz,w,h);});
+  // Props: only anything at least 3 m across; the rest is clutter at map scale.
+  rects('prop',(r,px,pz,w,h)=>{if(r.x2-r.x1<3&&r.z2-r.z1<3)return;x.fillStyle=r.c;x.globalAlpha=.6;x.fillRect(px,pz,w,h);x.globalAlpha=1;});
+  // Street names, rotated along the street, for the longer carriageways.
+  x.font='600 19px "Space Grotesk",sans-serif';x.textAlign='center';x.textBaseline='middle';
+  STREET_SURFACES.forEach(st=>{
+    if(!st.name||st.end-st.start<150||st.half<4)return;
+    const mid=(st.start+st.end)/2,px=st.axis==='z'?X(st.centre):X(mid),pz=st.axis==='z'?Z(mid):Z(st.centre);
+    x.save();x.translate(px,pz);if(st.axis==='z')x.rotate(-Math.PI/2);
+    x.lineWidth=3;x.strokeStyle='rgba(8,18,15,.85)';x.strokeText(st.name,0,0);x.fillStyle='rgba(225,230,215,.75)';x.fillText(st.name,0,0);
+    x.restore();
+  });
+  x.textAlign='start';x.textBaseline='alphabetic';
   // pond
   x.fillStyle='#1f6f74';x.beginPath();x.arc(X(-84),Z(90),9*sx,0,6.29);x.fill();
   // weir
@@ -3603,13 +4018,23 @@ function drawMap(ctx,w,h,crop,detailed){
     ctx.strokeStyle='rgba(245,184,61,.4)';ctx.beginPath();ctx.arc(X(p.x),Z(p.z),detailed?7:5,0,6.29);ctx.stroke();
   });
   // landmarks
+  const placed=[];
   LANDMARKS.forEach(l=>{
     const found=S.discovered[l.id];
     ctx.fillStyle=found?'#8fe34a':'#f5b83d';
     ctx.beginPath();ctx.arc(X(l.x),Z(l.z),detailed?5:3.5,0,6.29);ctx.fill();
     if(detailed){
       ctx.fillStyle=found?'#cfe8c0':'#e9f2ec';ctx.font='11px "Space Grotesk",sans-serif';
-      ctx.fillText(l.name,X(l.x)+9,Z(l.z)+4);
+      const tw=ctx.measureText(l.name).width,lx=X(l.x),lz=Z(l.z);
+      // Try right, left, then nudge vertically until the label clears earlier ones.
+      let best=null;
+      for(const dy of[4,-10,16,-22,28]){for(const side of[1,-1]){
+        const bx=side>0?lx+9:lx-9-tw,by=lz+dy;
+        if(!placed.some(q=>bx<q.x+q.w+3&&bx+tw+3>q.x&&by-10<q.y+2&&by+3>q.y-10)){best={bx,by};break;}
+      }if(best)break;}
+      if(!best)best={bx:lx+9,by:lz+4};
+      placed.push({x:best.bx,y:best.by,w:tw});
+      ctx.lineWidth=3;ctx.strokeStyle='rgba(8,18,15,.85)';ctx.strokeText(l.name,best.bx,best.by);ctx.fillText(l.name,best.bx,best.by);
     }
   });
   // rides
@@ -3993,7 +4418,7 @@ window.__PUKA_HOST={TB,GB,LP,SC,COLL,mapRects,lampSprites,spudSpots,rides,STREET
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(r));
 const STEPS=[
   ['Charting the Moy…',()=>{buildGround();}],
-  ['Arching the bridge…',()=>{buildBridge();buildWeir();buildUpperBridge();}],
+  ['Arching the bridge…',()=>{buildBridge();buildWeir();buildUpperBridge();buildFootbridge();}],
   ['Streaming the quays & Pearse Street…',()=>{buildTown();}],
   ['Raising St Muredach\'s…',()=>{buildCathedral();buildAbbey();buildHumbert();buildJackieClarke();}],
   ['Chilling the Ice House…',()=>{buildIceHouse();}],
