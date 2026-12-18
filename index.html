@@ -538,7 +538,7 @@ body.street-debug #streetInspector{display:block}
       </div>
       <div class="tabpane guide" id="tab-field">
         <p><b>Rides.</b> Stand on a moving car, the cruiser or the fish raft for 3 seconds. The post van crosses the bridge; the cruiser loops the Moy past the Ice House. Three different rides complete the task — and the cruiser carries a golden spud on its bow.</p>
-        <p><b>Golden spuds.</b> All twelve hide on porch roofs, bridge rails, crate stacks, the weir crest, the jetty, the fairy ring at Belleek and one market canopy. The minimap marks every spud still out there.</p>
+        <p><b>Golden spuds.</b> Fourteen hide on porch roofs, bridge rails, crate stacks, the weir crest, the jetty, the fairy ring at Belleek and one market canopy. The minimap marks every spud still out there.</p>
         <p><b>The Moy is cold.</b> Púcas hate running water. Fall in and you'll be towed back to the bank, 50 mischief lighter, your combo drowned.</p>
         <p><b>Salmon.</b> They leap at the Ridge Pool weir every few seconds. When the PHOTO button glows gold, freeze the moment with P and catch one in frame.</p>
         <p><b>Combo.</b> Chain mischief within 4 seconds: ×2 after three hits, ×3 after six. A splash resets it.</p>
@@ -1525,7 +1525,7 @@ function groundYAt(x,z){
     if(a<=5.7)return d+0.12;
     return d;
   }
-  if(Math.abs(z+240)<1.6&&Math.abs(x)<36.2)return deckF(x); // Salmon Weir footbridge deck
+  if(Math.abs(z+258)<1.6&&Math.abs(x)<36.2)return deckF(x); // Salmon Weir footbridge deck
   if(z>-246.6&&z<-243.4&&Math.abs(x)<HW)return 1.1;
   if(z>-248.6&&z<-246.6&&Math.abs(x)<HW)return 0.7;
   if(z>-250.6&&z<-248.6&&Math.abs(x)<HW)return 0.35;
@@ -2444,9 +2444,9 @@ function buildWeir(){
 }
 function buildFootbridge(){
   // Salmon Weir Bridge: OSM records a 69 m foot/cycle bridge (layer 1) over the Moy at the
-  // Ridge Pool weir. Modern steel through-truss; form, colour and exact position are model
-  // estimates [M] — the game's axis-aligned river puts it just downstream of the weir crest.
-  const zc=-240,steel='#8d979c',deck='#5f6a64';
+  // Ridge Pool weir, about 50 m upstream of the weir crest. Modern steel through-truss; form,
+  // colour and exact position are model estimates [M]; the game keeps it close above the weir.
+  const zc=-258,steel='#8d979c',deck='#5f6a64';
   TB.box(56,.22,3.0,0,deckF(0)-.11,zc,deck);
   TB.box(56,.5,.3,0,deckF(0)-.4,zc-1.3,steel);TB.box(56,.5,.3,0,deckF(0)-.4,zc+1.3,steel);
   for(const sd of[-1,1]){
@@ -2470,7 +2470,7 @@ function buildFootbridge(){
       col(x1,GY,rz-.08,x2,h+1.2,rz+.08,'footbridge');
     }
   }
-  addSign('SALMON WEIR BRIDGE',0,deckF(0)+2.6,zc-1.5,0,8,'#2a3a40','#f3e9d6');
+  addSign('SALMON WEIR BRIDGE',0,deckF(0)+2.6,zc+1.5,0,8,'#2a3a40','#f3e9d6');
   mapRect(-36,zc-1.5,36,zc+1.5,'#8d979c','prop');
 }
 function buildCathedral(){
@@ -4124,9 +4124,9 @@ function buildMapBase(){
   const grad=x.createLinearGradient(X(-HW),0,X(HW),0);
   grad.addColorStop(0,'#123a40');grad.addColorStop(0.5,'#1f6f74');grad.addColorStop(1,'#123a40');
   x.fillStyle=grad;x.fillRect(X(-HW),0,55*sx,1860);
-  // flow arrows
+  // flow arrows: the Moy runs downstream to +z (north, towards Killala Bay)
   x.strokeStyle='rgba(159,216,212,.35)';x.lineWidth=2;
-  for(let z=-580;z<280;z+=90){const px=X(0),pz=Z(z);x.beginPath();x.moveTo(px-6,pz+8);x.lineTo(px,pz);x.lineTo(px+6,pz+8);x.stroke();}
+  for(let z=-580;z<280;z+=90){const px=X(0),pz=Z(z);x.beginPath();x.moveTo(px-6,pz);x.lineTo(px,pz+8);x.lineTo(px+6,pz);x.stroke();}
   // Layered, tidied town plan: parks, then footpaths and quays, carriageways, buildings,
   // landmarks, and only the larger props. Roads get kerb edges and centre lines; buildings an outline.
   const rects=(layer,fn)=>mapRects.forEach(r=>{if((r.layer||'prop')===layer)fn(r,X(r.x1),Z(r.z1),(r.x2-r.x1)*sx,(r.z2-r.z1)*sz);});
@@ -4227,9 +4227,14 @@ function drawMap(ctx,w,h,crop,detailed){
   ctx.beginPath();ctx.moveTo(12,h-14);ctx.lineTo(12+bar,h-14);ctx.stroke();
   ctx.beginPath();ctx.moveTo(12,h-18);ctx.lineTo(12,h-10);ctx.moveTo(12+bar,h-18);ctx.lineTo(12+bar,h-10);ctx.stroke();
   ctx.fillStyle='#9db8ae';ctx.font='10px "Space Grotesk",sans-serif';ctx.fillText('25 m',14+bar,h-10);
-  // north
-  ctx.fillStyle='#f5b83d';ctx.font='700 12px "Space Grotesk",sans-serif';ctx.fillText('N',w-22,20);
-  ctx.beginPath();ctx.moveTo(w-18,26);ctx.lineTo(w-14,36);ctx.lineTo(w-22,36);ctx.closePath();ctx.fill();
+  // north: +z (map down) runs roughly NNE, so north points down the map, 22.5° towards +x
+  {
+    const cx=w-20,cy=h-30,a=22.5*Math.PI/180,ux=Math.sin(a),uy=Math.cos(a);
+    ctx.fillStyle='#f5b83d';ctx.strokeStyle='#f5b83d';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(cx-ux*9,cy-uy*9);ctx.lineTo(cx+ux*5,cy+uy*5);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(cx+ux*11,cy+uy*11);ctx.lineTo(cx+ux*3-uy*4,cy+uy*3+ux*4);ctx.lineTo(cx+ux*3+uy*4,cy+uy*3-ux*4);ctx.closePath();ctx.fill();
+    ctx.font='700 12px "Space Grotesk",sans-serif';ctx.textAlign='center';ctx.fillText('N',cx+ux*19,cy+uy*19+4);ctx.textAlign='left';
+  }
 }
 let mapAcc=0;
 function refreshMinimap(){

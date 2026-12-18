@@ -138,3 +138,14 @@ The model already follows the NIAH plan closely (register §4). The checks again
 | 6 | **Compass fixes:** the map's N and flow arrows point to +z; correct the README to "−z = upstream, roughly SSW"; register §4.3 bank wording | Small | Internal consistency |
 
 Items 2, 3 and 6 can be done without touching the layout. Items 1, 4 and 5 change the map and should be done together.
+
+### 6.1 Status (18 Dec 2026)
+
+| # | Status |
+|---|---|
+| 1 | **Done.** The close and abbey are mirrored to −x at build time; Cathedral Road runs the east quay; the +x quay is Emmet Street (ashlar, block paving) and Pearse Street runs through |
+| 2 | **Done.** NIAH motif pass in `house()`, `row()` and the shopfronts |
+| 3 | **Done**, except shortening the bridges to 52 m and 60 m (the river stays 55 m wide) |
+| 4 | **Mostly done.** Ice House downstream on −x (z ≈ 223), Jackie Clarke between the bridges on Pearse Street, Humbert inland at the end of the South cross street, footbridge upstream of the weir. **Not done:** Belleek and the fairy trail are still upstream; moving them downstream means extending the world and the map past z = 300 |
+| 5 | **Partly done.** Bridge Street, Abbey Street and Dillon Terrace are named and built; the van follows the loop west to east over the Lower Bridge. Walsh Street and full one-way traffic are not done |
+| 6 | **Done.** Map north and flow arrows point to +z; README corrected |

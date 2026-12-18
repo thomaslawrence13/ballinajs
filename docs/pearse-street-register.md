@@ -161,6 +161,8 @@ River-order note: the Moy's real bearing between the bridges is ≈44° (SSW→N
 
 ---
 
+> **Superseded in part (2026-12-18):** the cathedral close described in §2.2 B and §4.3 now stands on the −x (east, Ardnaree) bank, mirrored from the coordinates given there; Pearse Street is no longer split. See `docs/ballina-reality-audit.md` §1 and §6.1.
+
 ## 5. Change log
 
 | Date | Change | Authority |
@@ -179,5 +181,6 @@ River-order note: the Moy's real bearing between the bridges is ≈44° (SSW→N
 | 2026-12-09 | **Cathedral Road pass (S15):** close wall x=44.8 (z −176…−126) with railings, piers, tower-axis gate at z −150; six flagpoles at x=46.4; double yellows on the east kerb; car-park bank B (z −101…−93.7) split by the access spur. Collision added for the wall; RNG order untouched. | Model [M] |
 | 2026-12-09 | **Jackie Clarke / Former Provincial Bank facade (S16):** plain box replaced by a three-storey frontage with plinth, quoins, two string courses, framed bays, cornice and balustraded parapet. | Model [M] |
 | 2026-12-09 | **Salmon Weir Bridge (S16):** OSM records a ~69 m foot/cycle bridge (layer 1, bicycle/foot designated) at the Ridge Pool weir, and Upper Bridge as the N59 two-lane one-way carriageway (~60 m deck). Added `buildFootbridge()` at z=−240: 56 m steel through-truss with 8 m ramps each end, walkable via `deckF` in `groundYAt`, rail collision, sign and map rect. Form/colour/position [M]; the existing 76 m Upper Bridge is kept. | OSM facts [D]; model [M] |
+| 2026-12-18 | **Bank swap (reality audit):** cathedral, close, car park and abbey mirrored to −x; Cathedral Road on the east quay (z −196…196) with Abbey Street at the Upper Bridge; Pearse Street continuous z −260…200; Bridge Street and Dillon Terrace at the bridge heads; Emmet Street quay (ashlar, block paving) on +x; Jackie Clarke to z −106…−76; Humbert inland at (97, −33); Ice House downstream at z ≈ 223 on −x; footbridge upstream of the weir | `docs/ballina-reality-audit.md` (OSM, NIAH) |
 
 *Next register sections queued: Cathedral Road, Emmet Street & quays, Clare Street/Bachelors Walk, Belleek Road (priorities per consolidated brief §3).*

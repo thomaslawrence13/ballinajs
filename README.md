@@ -46,7 +46,7 @@ Touch: left stick moves, right drag looks.
 
 The map follows a stylised OpenStreetMap layout of Ballina at a **nominal 1 unit = 1 metre** scale — the Moy ≈ 55 m wide, the Lower Bridge ≈ 80 m, the cathedral tower and spire ≈ 56 m. Streets, plots, the river, quays, both bridges and the Salmon Weir are modelled separately (carriageways, kerbs, footpaths, crossing points). Landmarks hand-modelled: St Muredach's Cathedral, the Jackie Clarke Collection, the Humbert Monument, the Ice House, and the Belleek woods with their fairy trail.
 
-Compass convention: −z runs upstream (roughly NNE), so the Lower Bridge lies downstream of the cathedral, the 1836 Upper Bridge upstream, and the Salmon Weir beyond it. Unsurveyed dimensions remain approximations.
+Compass convention: +z runs downstream (roughly NNE) and −z upstream (roughly SSW). Facing downstream, the right bank is −x: the east bank (Ardnaree), with Cathedral Road, St Muredach's, the abbey ruins and the Ice House. The town bank is +x: the Emmet Street quay, Pearse Street, Jackie Clarke and the Humbert memorial. The Lower Bridge lies downstream of the cathedral, the 1836 Upper Bridge upstream, and the Salmon Weir and its footbridge beyond it. Unsurveyed dimensions remain approximations.
 
 ## Things to do
 
