@@ -1521,22 +1521,42 @@ function groundYAt(x,z){
   if(Math.abs(x)>=28.6)return GY;
   return -2;
 }
-const WALLS=['#e8dcc8','#d8c8b0','#c9b8a8','#b8c4c0','#d8a888','#a8b8c8','#e0e0d8','#c86858','#d0c0a0','#bcc8b8'];
-const ROOFS=['#3a4a58','#4a3a38','#584a3a','#2a3a44','#6a4a3a','#3a5a4a','#443c50'];
-const ACCENTS=['#c84a3a','#2a6a5a','#d89030','#3a5a8a','#8a4a6a'];
+// Painted render in chalky colours; red-brick fronts are rare in Ballina, so no brick-red wall.
+const WALLS=['#e8dcc8','#d8c8b0','#c9b8a8','#b8c4c0','#d8a888','#a8b8c8','#e0e0d8','#c9a86a','#d0c0a0','#bcc8b8','#e6d6a8','#9fb5a8'];
+// Natural and artificial slate: blue-grey only (NIAH: slate roofs in 80 of 102 records).
+const ROOFS=['#3a434c','#444c55','#3d454e','#4b535c','#363e46','#4f5760','#40464d'];
+// Separate stream for the terraces, so their plots don't shift the rest of the town.
+const trng=mulberry32(31204070);
+const ACCENTS=['#c84a3a','#2a6a5a','#d89030','#3a5a8a','#8a4a6a','#1c2a3a','#22382a','#5a1f24'];
 // Generic procedurally generated premises are deliberately left unbranded.
 // Named businesses are only shown where they are a verified landmark.
 let shopIdx=0;
-// One sash window: recessed reveal, glazing, projecting sill and timber glazing bars.
-// Shared by the street frontage and the river-side facade.
-function sashWindow(fx,dir,ry,wy,wz,wc){
-  TB.box(0.10,1.55,1.16,fx+dir*0.045,wy,wz,'#c7bca9');
-  GB.plane(0.92,1.24,fx+dir*0.105,wy,wz,wc,ry);
-  TB.box(0.10,0.055,1.26,fx+dir*0.14,wy-0.70,wz,'#a99d8b');
-  TB.box(0.10,0.055,1.26,fx+dir*0.14,wy+0.70,wz,'#d7cbb8');
-  TB.box(0.07,1.34,0.055,fx+dir*0.15,wy,wz-0.46,'#8e887d');
-  TB.box(0.07,1.34,0.055,fx+dir*0.15,wy,wz+0.46,'#8e887d');
-  TB.box(0.08,0.035,0.88,fx+dir*0.16,wy,wz,'#8e887d');
+// One timber sash window in a concealed-dressing opening: dark reveal, glazing,
+// painted sash frames with the glazing-bar pattern (1/1, 2/2, 6/6, 6/3, 4/4), a
+// projecting cut-limestone sill, and optional hood moulding or block-and-start
+// surround with keystone. Shared by street frontages and river-side facades.
+function sashWindow(fx,dir,ry,wy,wz,wc,o={}){
+  const h=o.h||1.4,w=0.95,X=d=>fx+dir*d,fr=o.sash||'#e4ddcc',pat=o.pattern||'1/1';
+  TB.box(0.10,h+0.08,w+0.1,X(0.02),wy,wz,o.reveal||'#6f6a60');
+  GB.plane(w-0.08,h-0.1,X(0.075),wy,wz,wc,ry);
+  TB.box(0.16,0.07,w+0.22,X(0.1),wy-h/2-0.02,wz,o.sill||'#b9b2a2');
+  for(const e of[-1,1])TB.box(0.05,h,0.06,X(0.1),wy,wz+e*(w/2-0.05),fr);
+  TB.box(0.05,0.07,w,X(0.1),wy+h/2-0.04,wz,fr);
+  TB.box(0.05,0.07,w,X(0.1),wy-h/2+0.05,wz,fr);
+  TB.box(0.06,0.06,w,X(0.11),wy+(pat==='6/3'?-h*0.17:0),wz,fr);               // meeting rail
+  const vb=pat==='2/2'||pat==='4/4'?[0]:pat==='6/6'||pat==='6/3'?[-w/6,w/6]:[];
+  for(const v of vb)TB.box(0.03,h-0.1,0.025,X(0.115),wy,wz+v,fr);
+  const hb=pat==='6/6'?[-h/4,h/4]:pat==='4/4'?[-h/4,h/4]:pat==='6/3'?[h*0.17]:[];
+  for(const v of hb)TB.box(0.03,0.025,w-0.08,X(0.115),wy+v,wz,fr);
+  if(o.dress==='hood'){
+    TB.box(0.16,0.12,w+0.5,X(0.08),wy+h/2+0.16,wz,o.stone||'#cdc5b3');
+    for(const e of[-1,1])TB.box(0.14,0.2,0.1,X(0.08),wy+h/2+0.06,wz+e*(w/2+0.2),o.stone||'#cdc5b3');
+  }else if(o.dress==='block'){
+    const st=o.stone||'#cdc5b3';
+    for(const e of[-1,1])for(let i=0;i<4;i++)TB.box(0.08,h/4-0.05,i%2?0.16:0.24,X(0.04),wy-h/2+h*(i+0.5)/4,wz+e*(w/2+(i%2?0.08:0.12)),st);
+    TB.box(0.08,0.14,w+0.3,X(0.04),wy+h/2+0.07,wz,st);
+    TB.box(0.1,0.26,0.22,X(0.05),wy+h/2+0.1,wz,st);                             // keystone
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1550,7 +1570,9 @@ function shopfront(o){
   const H=k=>hsh(zc+k*3.1,x1+k);                      // deterministic per-premises dice
   const X=d=>fx+dir*d, Y=baseY;
   const pick=(arr,k)=>arr[Math.floor(H(k)*arr.length)%arr.length];
-  const kind=Math.floor(H(1)*6);
+  // Weighted toward the timber shopfronts and pub fronts the NIAH records (pilasters,
+  // console brackets, fascia and cornice); modern, cafe and bay fronts are the minority.
+  const kind=[0,0,0,0,2,2,4,1,3,5][Math.floor(H(1)*10)%10];
   const paint=pick(SHOP_PAINTS,2),paint2=H(3)<0.5?'#d5c7b1':pick(SHOP_PAINTS,4);
   const stone='#d5c7b1',glassLit=litShop?'#f3d894':'#32454c',glassDark='#25353b';
   const doorLeft=H(5)<0.5,dz=sfz+(doorLeft?-1:1)*(sw/2-0.62);
@@ -1594,6 +1616,10 @@ function shopfront(o){
     emblem(zz,Y+2.62,X(1.0));
   };
 
+  const consoles=(y,c)=>{                                         // carved console brackets at the fascia ends
+    for(const e of[-1,1]){const zz=sfz+e*(sw/2+0.05);
+      TB.box(0.32,0.62,0.24,X(0.2),y,zz,c);TB.box(0.38,0.1,0.3,X(0.22),y+0.36,zz,stone);TB.box(0.2,0.16,0.2,X(0.25),y-0.36,zz,c);}
+  };
   if(kind===0){ // traditional timber-fronted shop
     TB.box(0.10,2.20,sw,X(0.10),Y+1.35,sfz,'#292f2d');
     TB.box(0.24,0.62,sw,X(0.16),Y+0.31,sfz,paint);                 // stallriser
@@ -1606,6 +1632,7 @@ function shopfront(o){
     TB.box(0.26,0.56,sw+0.4,X(0.17),Y+3.02,sfz,paint);
     TB.box(0.05,0.36,sw*0.82,X(0.31),Y+3.02,sfz,paint2);
     TB.box(0.34,0.1,sw+0.58,X(0.2),Y+3.36,sfz,stone);
+    consoles(Y+3.02,paint);
     door(paint,true);
     if(H(7)<0.6)blade(sfz+(doorLeft?1:-1)*(sw/2-0.5));
   }else if(kind===1){ // modern aluminium shopfront
@@ -1636,6 +1663,7 @@ function shopfront(o){
     TB.box(0.05,0.44,sw*0.8,X(0.31),Y+3.0,sfz,paint);
     TB.box(0.34,0.1,sw+0.58,X(0.2),Y+3.4,sfz,stone);
     for(const e of[-1,1]){const lz=sfz+e*(sw/2+0.05);TB.box(0.3,0.04,0.04,X(0.35),Y+2.45,lz,'#222');GB.push(new THREE.SphereGeometry(0.1,6,5),X(0.5),Y+2.4,lz,'#ffcf6e');}
+    consoles(Y+3.0,dk);
     door(dk,true);
     TB.push(new THREE.TorusGeometry(0.22,0.03,6,14),X(1.0),Y+2.65,sfz+(doorLeft?1:-1)*0.8,'#b8962e',Math.PI/2);
     TB.box(0.9,0.04,0.04,X(0.5),Y+2.9,sfz+(doorLeft?1:-1)*0.8,'#222');
@@ -1680,93 +1708,159 @@ function shopfront(o){
   }
 }
 function house(x1,x2,zc,lot,faceWest,opts={}){
+  // Ballina terraced townhouse (NIAH survey, 102 Ballina records — see
+  // docs/ballina-reality-audit.md §4): street-fronted, two or three bays, two or
+  // three storeys with openings that diminish floor by floor, rendered walls on a
+  // plinth, square-headed timber sashes on cut-limestone sills, a pitched slate roof
+  // with clay ridge tiles, rendered party-wall stacks with yellow or terracotta pots,
+  // cast-iron gutters and downpipes. Uses the town stream (trng) and per-plot hashes,
+  // so the shared RNG sequence used by the rest of the world is untouched.
   const depth=x2-x1,cx=(x1+x2)/2;
-  const floors=opts.floors||(rng()<0.45?3:2);
-  const h=floors*3.1+0.4,baseY=Math.max(GY-0.02,Math.min(GY+0.35,groundYAt(cx,zc))),topY=baseY+h;
-  const wall=opts.wall||WALLS[(rng()*WALLS.length)|0];
-  const roof=ROOFS[(rng()*ROOFS.length)|0];
-  TB.box(depth,h,lot,cx,baseY+h/2,zc,wall);
-  TB.prism(depth+0.7,rr(2,2.9),lot+0.4,cx,topY,zc,roof);
+  const H=k=>hsh(zc*1.7+k*5.3,x1*0.9+k*1.1);
+  const floors=opts.floors||(trng()<(opts.commercial?0.6:0.45)?3:2);
+  const ST=floors===1?[3.0]:floors===2?[3.4,2.95]:[3.4,3.05,2.6];
+  const wallTop=ST.reduce((a,b)=>a+b,0)+0.3+(H(1)-0.5)*0.5;    // stepped eaves line along the terrace
+  const baseY=Math.max(GY-0.02,Math.min(GY+0.35,groundYAt(cx,zc)));
+  const parapet=floors>=3&&H(4)<0.12;
+  const topY=baseY+wallTop;
+  const wall=opts.wall||WALLS[(trng()*WALLS.length)|0];
+  const roof=ROOFS[(trng()*ROOFS.length)|0];
+  const shade=(c,k)=>new THREE.Color(c).multiplyScalar(k).getStyle();
+  const reveal=shade(wall,0.62),stone='#cdc5b3',sill='#b9b2a2',sash=opts.floors===1?'#e9e4d6':(H(9)<0.2?'#2f3a33':'#e4ddcc');
+  TB.box(depth,wallTop,lot,cx,baseY+wallTop/2,zc,wall);
   col(x1,baseY,zc-lot/2,x2,topY,zc+lot/2,'house');
   mapRect(x1,zc-lot/2,x2,zc+lot/2,'#5a4a42','bldg');
   const dir=faceWest?-1:1,fx=faceWest?x1:x2,ry=faceWest?-Math.PI/2:Math.PI/2;
-  const lit=()=>rng()<0.62;
-  // River-side facade (opts.riverFaceZ): the back wall gets the same framed sashes,
-  // plinth, string course and downpipes as the frontage. Random draws keep their
-  // original order, so the rest of the town is laid out exactly as before.
+  const X=d=>fx+dir*d;
+  // Roof: slate, ridge parallel to the street, gables on the party walls.
+  const rise=Math.max(2.3,Math.min(3.9,depth*0.32));
+  if(parapet){
+    TB.box(0.32,0.85,lot,X(-0.1),topY+0.42,zc,wall);
+    TB.box(0.42,0.09,lot,X(-0.08),topY+0.88,zc,'#b5ad9c');
+    TB.prism(depth-0.3,rise,lot,cx-dir*0.15,topY,zc,roof);
+  }else{
+    TB.prism(depth+0.5,rise,lot+0.02,cx,topY,zc,roof);
+    TB.box(0.34,0.16,lot,X(0.13),topY-0.07,zc,shade(wall,0.9));     // eaves course
+    TB.box(0.15,0.12,lot,X(0.33),topY+0.02,zc,'#202426');            // cast-iron gutter
+  }
+  TB.box(0.24,0.12,lot+0.02,cx,topY+rise+0.03,zc,'#7d4c3c');          // clay ridge tiles
+  // Rendered gable triangles on both party walls (visible wherever a neighbour is lower).
+  for(const e of[-1,1])TB.prism(parapet?depth-0.3:depth,rise-0.04,0.04,parapet?cx-dir*0.15:cx,topY,zc+e*(lot/2+0.03),shade(wall,0.94));
+  // Party-wall stacks straddling the ridge: rendered (or red brick), stepped capping, pots.
+  const stack=(sz)=>{
+    const brick=H(11+sz)<0.14,sc=brick?'#8a4c3c':shade(H(12)<0.5?wall:'#b4ad9f',0.92);
+    const sh=rise+0.95+H(13)*0.5,sy=topY+sh/2;
+    TB.box(1.35,sh,0.62,cx,sy,sz,sc);
+    TB.box(1.5,0.12,0.74,cx,topY+sh+0.02,sz,shade(sc,1.08));
+    TB.box(1.4,0.09,0.66,cx,topY+sh+0.13,sz,shade(sc,0.95));
+    const np=lot<6.2?2:2+((H(14)*3)|0),pc=H(15)<0.55?'#d2ae58':'#b2613d';
+    for(let i=0;i<np;i++)TB.cyl(0.1,0.13,0.42,6,cx-0.5+(np===1?0.5:i/(np-1)),topY+sh+0.38,sz,pc);
+  };
+  stack(zc+lot/2-0.33);
+  if(opts.first)stack(zc-lot/2+0.33);
+  // Bays: the same vertical bays on every floor.
+  const nb=lot<6.2?2:lot<8.6?3:lot<11?4:5,bayZ=k=>zc-lot/2+lot*(k+0.5)/nb;
+  const pattern=opts.floors===1?'4/4':H(2)<0.3?'6/6':H(2)<0.55?'2/2':'1/1';
+  const dress=floors>=3&&H(7)<0.2?'block':H(7)<0.36?'hood':'';
+  const commercial=!!opts.commercial&&lot>5.2&&zc>(opts.shopZ?opts.shopZ[0]:-1e9)&&zc<(opts.shopZ?opts.shopZ[1]:1e9);
+  const arch=!commercial&&floors>=2&&lot>=6.6&&H(6)<0.12;
+  // Door bay: centre of a three-bay house, otherwise an end bay.
+  const doorK=nb===3&&H(5)<0.6?1:(H(5)<0.8?nb-1:0),archK=arch?(doorK===0?nb-1:0):-1;
+  const lit=()=>trng()<0.62;
   const riverWin=!!(opts.riverFaceZ&&zc>=opts.riverFaceZ[0]&&zc<=opts.riverFaceZ[1]);
   const bx=faceWest?x2:x1,bdir=-dir,bry=-ry;
+  let fy=baseY;
   for(let f=0;f<floors;f++){
-    const wy=baseY+1.7+f*3.1,n=f===0?2:Math.max(2,Math.floor(lot/3.4));
-    for(let k=0;k<n;k++){
-      const wz=zc-lot/2+lot*(k+0.5)/n;
-      const wc=lit()?['#ffcf6e','#ffb85a','#ffe09a'][(rng()*3)|0]:'#2a3a44';
-      sashWindow(fx,dir,ry,wy,wz,wc);
-      const bk=rng()<0.5,bl=bk?lit():false;
-      if(riverWin)sashWindow(bx,bdir,bry,wy,wz,bl?'#ffcf6e':'#2a3a44');
-      else if(bk)GB.plane(0.9,1.15,bx-dir*0.04,wy,wz,bl?'#ffcf6e':'#2a3a44',-ry);
+    const wh=floors===1?1.2:f===0?1.55:f===1?1.75:1.25;            // openings diminish upwards
+    const wy=fy+(f===0?0.95:0.75)+wh/2;
+    for(let k=0;k<nb;k++){
+      const wz=bayZ(k),wc=lit()?['#ffcf6e','#ffb85a','#ffe09a'][(trng()*3)|0]:'#2a3a44';
+      const ground=f===0&&floors>1;
+      if(!(ground&&(commercial||k===doorK||k===archK)))
+        sashWindow(fx,dir,ry,wy,wz,wc,{h:wh,pattern:f===floors-1&&floors===3&&pattern==='6/6'?'6/3':pattern,reveal,sill,sash,dress:f>0?dress:'',stone});
+      const bk=trng()<0.5,bl=bk?lit():false;
+      if(riverWin)sashWindow(bx,bdir,bry,wy,wz,bl?'#ffcf6e':'#2a3a44',{h:wh,pattern,reveal,sill,sash,dress:'',stone});
+      else if(bk)GB.plane(0.9,wh-0.2,bx-dir*0.04,wy,wz,bl?'#ffcf6e':'#2a3a44',-ry);
+    }
+    fy+=ST[f];
+  }
+  const plinth=shade(wall,0.55);
+  for(const [px,pd,pr] of [[fx,dir,riverWin?bdir:0]].concat(riverWin?[[bx,bdir,0]]:[])){
+    TB.box(0.20,0.42,lot-0.04,px+pd*0.045,baseY+0.21,zc,plinth);
+    if(floors>1&&H(8)<0.55)TB.box(0.13,0.1,lot-0.04,px+pd*0.08,baseY+ST[0]-0.05,zc,shade(wall,1.1));
+    for(const pz of [zc-lot/2+0.12,zc+lot/2-0.12]){                   // downpipes at the party walls
+      TB.cyl(0.04,0.04,wallTop-0.3,6,px+pd*0.09,baseY+(wallTop-0.3)/2+0.15,pz,'#24282a');
+      TB.box(0.2,0.24,0.22,px+pd*0.12,topY-0.32,pz,'#24282a');       // hopper head
     }
   }
-  if(riverWin){
-    TB.box(0.20,0.34,lot-0.08,bx+bdir*0.045,baseY+0.17,zc,'#887f70');
-    if(floors>1)TB.box(0.13,0.08,lot-0.06,bx+bdir*0.08,baseY+3.12,zc,'#b9ad99');
-    for(const pz of [zc-lot*0.46,zc+lot*0.46])TB.cyl(0.035,0.035,Math.max(2.4,h-0.5),6,bx+bdir*0.07,baseY+(h-0.5)/2+0.22,pz,'#625f58');
+  // Rendered quoins on about a quarter of the houses.
+  if(floors>1&&H(3)<0.24){
+    const qc=H(10)<0.5?stone:shade(wall,1.15);
+    for(const e of[-1,1])for(let q=0;q*0.62<wallTop-0.8;q++){
+      const w=q%2?0.42:0.66;
+      TB.box(0.08,0.5,w,X(0.04),baseY+0.7+q*0.62,zc+e*(lot/2-w/2),qc);
+    }
   }
-  // Street-facing base course and recessed entrance. The pavement sits slightly
-  // above the building datum, so the plinth and threshold bridge that junction.
-  const dz=zc+lot*0.22;
-  TB.box(0.20,0.34,lot-0.08,fx+dir*0.045,baseY+0.17,zc,'#887f70');
-  // Street-facing entrance is recessed behind the frontage plane, with a proper
-  // stone threshold and shallow doorstep rather than a flat door decal.
-  TB.box(0.10,2.48,1.62,fx+dir*0.12,baseY+1.43,dz,'#403b34');
-  TB.box(0.07,2.18,1.10,fx-dir*0.04,baseY+1.30,dz,ACCENTS[(rng()*ACCENTS.length)|0]);
-  TB.box(0.12,0.08,1.78,fx+dir*0.28,baseY+0.25,dz,'#b9ad98');
-  TB.box(0.10,0.11,1.95,fx+dir*0.48,baseY+0.19,dz,'#a69b89');
-  TB.box(0.20,0.10,0.12,fx+dir*0.22,baseY+1.20,dz-0.48,'#d7c8ad');
-  // Narrow facade string course, rendered plinth cap and downpipes at party walls.
-  if(floors>1)TB.box(0.13,0.08,lot-0.06,fx+dir*0.08,baseY+3.12,zc,'#b9ad99');
-  for(const pz of [zc-lot*0.46,zc+lot*0.46]){
-    TB.cyl(0.035,0.035,Math.max(2.4,h-0.5),6,fx+dir*0.07,baseY+(h-0.5)/2+0.22,pz,'#625f58');
-    TB.cyl(0.06,0.06,0.12,6,fx+dir*0.07,baseY+0.28,pz,'#625f58');
+  // Front door: recessed panelled door, threshold, overlight or a fanlight under a segmental head.
+  const dz=bayZ(doorK),fan=H(16)<0.35,doorC=ACCENTS[(trng()*ACCENTS.length)|0];
+  if(commercial){
+    const sw=lot-2.0,sfz=zc-lot/2+0.2+sw/2,pdz=zc+lot/2-0.85;
+    shopfront({fx,dir,ry,baseY,sfz,sw,acc:doorC,litShop:lit(),zc,x1,lot});
+    privateDoor(pdz,false);
+  }else privateDoor(dz,fan);
+  function privateDoor(z,fanlight){
+    TB.box(0.10,2.62,1.32,X(0.03),baseY+1.4,z,'#2a2723');
+    TB.box(0.07,2.12,1.0,X(-0.02),baseY+1.2,z,doorC);
+    for(const py of[0.75,1.65])TB.box(0.03,0.6,0.7,X(0.02),baseY+py,z,shade(doorC,0.8));
+    if(fanlight){
+      GB.push(new THREE.CircleGeometry(0.5,10,0,Math.PI),X(0.04),baseY+2.32,z,'#ffd98a',ry);
+      for(let a=1;a<5;a++){const t=a*Math.PI/5;TB.box(0.03,0.46,0.025,X(0.06),baseY+2.32+Math.sin(t)*0.23,z+Math.cos(t)*0.23,sash,0,0,0);}
+      TB.box(0.12,0.12,1.2,X(0.06),baseY+2.88,z,stone);
+    }else{
+      GB.plane(0.92,0.36,X(0.04),baseY+2.47,z,'#ffd98a',ry);
+      TB.box(0.06,0.04,0.95,X(0.06),baseY+2.28,z,sash);
+    }
+    if(H(17)<0.25){                                                   // doorcase: pilasters and a cornice
+      for(const e of[-1,1])TB.box(0.14,2.75,0.2,X(0.07),baseY+1.38,z+e*0.76,stone);
+      TB.box(0.26,0.16,1.85,X(0.12),baseY+2.84+(fanlight?0.12:0),z,stone);
+    }
+    TB.box(0.12,0.08,1.4,X(0.26),baseY+0.25,z,'#b9ad98');
+    TB.box(0.38,0.11,1.5,X(0.42),baseY+0.19,z,'#a69b89');
   }
-  const isCommercial=!!opts.commercial&&zc>-112&&zc<136&&lot>8;
-  if(isCommercial){
-    const acc=ACCENTS[(rng()*ACCENTS.length)|0];
-    const sfz=zc-lot*0.12,sw=Math.max(3.2,Math.min(lot*0.62,lot-2.0));
-    const litShop=lit(); // single draw, as before
-    shopfront({fx,dir,ry,baseY,sfz,sw,acc,litShop,zc,x1,lot});
-    // Blank fascia: no fictional shop names are generated.
-  }else if(rng()<0.55&&lot>9){
-    const acc=ACCENTS[(rng()*ACCENTS.length)|0];
-    TB.box(1.3,0.14,lot*0.62,fx+dir*0.65,baseY+3.0,zc-lot*0.1,acc,0,dir*-0.16);
-    TB.box(0.1,1.5,lot*0.6,fx+dir*0.03,baseY+1.35,zc-lot*0.1,'#1c2620');
-    GB.plane(lot*0.55,1.3,fx+dir*0.06,baseY+1.4,zc-lot*0.1,lit()?'#ffe09a':'#3a4a54',ry);
-    // Unlettered fascia retained until a frontage can be tied to a real address.
+  // Carriage arch to the back yard (Dillon Terrace and the barracks have them).
+  if(arch){
+    const az=bayZ(archK),aw=Math.min(2.8,lot/nb+0.6);
+    TB.box(0.14,2.5,aw,X(0.01),baseY+1.25,az,'#151716');
+    for(let i=0;i<=6;i++){const t=Math.PI*(0.18+0.64*i/6);
+      TB.box(0.16,0.5,0.34,X(0.05),baseY+2.35+Math.sin(t)*0.42,az-Math.cos(t)*aw*0.62,stone,0,0,0);}
+    TB.box(0.16,0.42,0.42,X(0.06),baseY+2.82,az,shade(stone,0.92));   // keystone
+    for(let i=0;i<5;i++)TB.box(0.04,2.2,aw/5-0.06,X(0.09),baseY+1.1,az-aw/2+aw*(i+0.5)/5,'#3a2e24');
   }
-  if(rng()<0.3){ // porch (spud platform)
+  if(trng()<0.12){ // canopy on posts (spud platform)
     const pz=zc-lot*0.28;
-    TB.box(1.7,0.16,2.7,fx+dir*0.85,baseY+3.05,pz,roof);
-    TB.cyl(0.07,0.07,3.0,5,fx+dir*1.5,baseY+1.5,pz-1.1,'#3a3a34');
-    TB.cyl(0.07,0.07,3.0,5,fx+dir*1.5,baseY+1.5,pz+1.1,'#3a3a34');
-    col(fx+dir*1.7,baseY+2.97,pz-1.35,fx,baseY+3.13,pz+1.35,'porch');
-    if(opts.porchSpud)spudSpots.push([fx+dir*0.9,baseY+3.55,pz]);
+    TB.box(1.7,0.16,2.7,X(0.85),baseY+3.05,pz,roof);
+    TB.cyl(0.07,0.07,3.0,5,X(1.5),baseY+1.5,pz-1.1,'#3a3a34');
+    TB.cyl(0.07,0.07,3.0,5,X(1.5),baseY+1.5,pz+1.1,'#3a3a34');
+    col(X(1.7),baseY+2.97,pz-1.35,fx,baseY+3.13,pz+1.35,'porch');
+    if(opts.porchSpud)spudSpots.push([X(0.9),baseY+3.55,pz]);
   }
-  if(rng()<0.5)TB.box(0.8,1.5,0.8,cx+depth*0.18,topY+2.2,zc+lot*0.28,'#6a5a50');
   return{cx,zc,fx,dir,topY};
 }
+// Plot frontages follow the NIAH bay counts: two-bay houses ≈5–6.4 m, three-bay
+// ≈6.6–8.5 m, and an occasional four- or five-bay merchant's house or bank.
+function plotWidth(){const u=trng();return u<0.45?5+trng()*1.4:u<0.8?6.6+trng()*1.9:9+trng()*3.5;}
 function row(x1,x2,z0,z1,faceWest,gaps,opts={}){
-  let z=z0;
-  while(z<z1-6){
+  // Continuous terrace: plots share party walls; runs break only at cross streets.
+  let z=z0,first=true;
+  while(z<z1-4.6){
     const activeGap=gaps.find(g=>z>=g[0]&&z<g[1]);
-    if(activeGap){z=activeGap[1]+0.6;continue;}
-    const lot=Math.min(rr(8,14),z1-z);
-    // Test the entire proposed plot, not a fixed 8 m look-ahead. The old test
-    // allowed 12–14 m houses to spill into the cathedral and forecourt clearances.
-    const nextGap=gaps.find(g=>z<g[0]&&z+lot>g[0]);
-    if(nextGap){z=nextGap[0]+0.6;continue;}
-    if(lot<6)break;
-    house(x1,x2,z+lot/2,lot-0.5,faceWest,opts);
-    z+=lot+0.6;
+    if(activeGap){z=activeGap[1]+0.6;first=true;continue;}
+    let lot=Math.min(plotWidth(),z1-z);
+    const nextGap=gaps.find(g=>z<g[0]&&z+lot>g[0]-0.6);
+    if(nextGap){const room=nextGap[0]-0.6-z;if(room>=4.6)lot=room;else{z=nextGap[0];continue;}}
+    if(lot<4.6)break;
+    house(x1,x2,z+lot/2,lot,faceWest,Object.assign({},opts,{first}));
+    z+=lot;first=false;
   }
 }
 const spudSpots=[];
@@ -3033,8 +3127,8 @@ function buildBelleek(){
   }
 }
 function buildTown(){
-  row(38,50,-260,240,false,[[-205,-67],[26,40],[44,78],[120,134]],{commercial:true,riverFaceZ:[-70,30]});
-  row(64,78,-260,240,true,[[-205,-67],[26,40],[44,78],[120,134]],{commercial:true});
+  row(38,50,-260,240,false,[[-205,-67],[-40,-26],[26,40],[44,78],[120,134]],{commercial:true,shopZ:[-112,136],riverFaceZ:[-70,30]});
+  row(64,78,-260,240,true,[[-205,-67],[-40,-26],[26,40],[44,78],[120,134]],{commercial:true,shopZ:[-112,136]});
   row(88,104,-20,200,true,[[44,118]],{});
   row(-66,-52,-100,190,false,[[-20,-8],[80,92]],{});
   // a few cottages on the Sligo road west
