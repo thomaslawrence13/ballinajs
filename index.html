@@ -1168,6 +1168,7 @@ const TILE=[['#5d6064',3],['#6e5a4d',2],['#5f4d43',1.5],['#7e5140',1],['#71645a'
 const FASCIA_SRGB=['#6f2b2b','#1c2a4a','#1f4a33','#1e1e20','#b8902e','#dcd8cc','#3d5866','#5e2630'];
 const BIG=new Set(['retail','industrial','warehouse','commercial','supermarket','service','hangar','office']);
 const CENTRE_ST=new Set(['Pearse Street','Tone Street','Garden Street','Bridge Street','Bury Street','Lord Edward Street','Arran Street','Knox Street','Teeling Street','Abbey Street','Emmet Street','Hill Street',"O'Rahilly Street",'Dillon Terrace','Cathedral Road','Casement Street','Barrett Street','Market Square','Francis Street','King Street','Walsh Street','Kevin Barry Street','Bachelors Walk','Clare Street','Ridgepool Road','Thomas Street','Bridge Street','Church Lane']);
+const PLAIN=lin('#b9b6ac');
 const COLLIDE=[];   // footprints for the walk mode
 const FASCIAS=[];
 {
@@ -1209,7 +1210,9 @@ const FASCIAS=[];
         const y0=ymin-.6,y1=eY+parapet;
         const ai=[lv,ty,seed+i*.37+pi*3.1,style+4*fIdx];
         const P=(p,y)=>[p[0],y,p[1]],nn=[nx,0,nz];
-        W.quad(P(a,y0),P(c,y0),P(c,y1),P(a,y1),nn,wc,[0,y0],[L,y0],[L,y1],[0,y1],
+        // only the street front carries the paint scheme; rears and gables are plain render
+        const ec=f==='f'||big||church||shed?wc:wc.map((q,m)=>lerp(q,PLAIN[m],b.c?.8:.45));
+        W.quad(P(a,y0),P(c,y0),P(c,y1),P(a,y1),nn,ec,[0,y0],[L,y0],[L,y1],[0,y1],
           {aW:[0,y0-floorY,L,H],aI:ai},{aW:[L,y0-floorY,L,H],aI:ai},{aW:[L,y1-floorY,L,H],aI:ai},{aW:[0,y1-floorY,L,H],aI:ai});
         if(f==='f'&&b.sn&&b.c&&pi===0&&L>3)FASCIAS.push({a,c,n:nn,y:floorY+3.8-.6,L,name:b.sn,fi:fIdx});
       }
@@ -1357,7 +1360,7 @@ const FASCIAS=[];
   function canopy(seed,kind){
     const rr=rng(seed);const parts=[];
     if(kind===1){const g=new THREE.ConeGeometry(.32,1,9,4);g.translate(0,.62,0);parts.push(g);}
-    else{const n=kind===2?5:13;for(let i=0;i<n;i++){const y=.45+rr()*.42,rad=(.16+rr()*.1)*(1-.5*Math.abs(y-.62)),g=new THREE.IcosahedronGeometry(rad,2);const a=rr()*6.28,d=(.08+rr()*.2)*(1-Math.abs(y-.62));g.translate(Math.cos(a)*d,y,Math.sin(a)*d);parts.push(g);}}
+    else{const n=kind===2?5:13;for(let i=0;i<n;i++){const y=.45+rr()*.42,rad=(.16+rr()*.1)*(1-.5*Math.abs(y-.62)),g=new THREE.IcosahedronGeometry(rad,1);const a=rr()*6.28,d=(.08+rr()*.2)*(1-Math.abs(y-.62));g.translate(Math.cos(a)*d,y,Math.sin(a)*d);parts.push(g);}}
     // merge
     let n=0;for(const p of parts)n+=p.attributes.position.count;
     const pos=new Float32Array(n*3),col=new Float32Array(n*3);let o=0;
@@ -1394,6 +1397,57 @@ const FASCIAS=[];
   });
 }
 
+/* ================= street lamps and parked cars ================= */
+{
+  const J=D.junctions;const jg={};for(const j of J){const k=Math.floor(j[0]/20)+','+Math.floor(j[1]/20);(jg[k]=jg[k]||[]).push(j);}
+  const nearJ=(x,z,r)=>{const gx=Math.floor(x/20),gz=Math.floor(z/20);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=jg[(gx+a)+','+(gz+b)];if(l)for(const j of l)if(Math.hypot(j[0]-x,j[1]-z)<r)return true;}return false;};
+  const inBld=(x,z)=>samp(bldMask,x,z)>.3;
+  const lamps=[],cars=[];const r=rng(404);
+  for(const rd of D.roads){
+    if(!['trunk','primary','secondary','tertiary','unclassified','residential'].includes(rd.k)||rd.b)continue;
+    const centre=CENTRE_ST.has(rd.n);let along=0,side=1,nextLamp=8+r()*10;
+    for(let i=0;i<rd.p.length-1;i++){const a=rd.p[i],b=rd.p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.1)continue;
+      const d=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-d[1],d[0]];
+      for(let s=0;s<L;s+=.5){const x=a[0]+d[0]*s,z=a[1]+d[1]*s,t=along+s;
+        if(t>=nextLamp){nextLamp=t+30+r()*6;side=-side;const o=rd.w/2+.55,lx=x+n[0]*o*side,lz=z+n[1]*o*side;
+          if(!inBld(lx,lz)&&!inRiver(lx,lz)&&samp(urban,lx,lz)>.03)lamps.push([lx,lz,Math.atan2(-n[0]*side,-n[1]*side)]);}
+      }
+      if(centre||(rd.k==='residential'&&samp(urban,(a[0]+b[0])/2,(a[1]+b[1])/2)>.12)){
+        for(const sd of[-1,1]){let s=2+r()*3;while(s<L-2.5){const x=a[0]+d[0]*s,z=a[1]+d[1]*s,o=rd.w/2-1.05;const cx=x+n[0]*o*sd,cz=z+n[1]*o*sd;
+          const p=centre?.72:.35;
+          if(r()<p&&!nearJ(x,z,rd.w+6)&&!inBld(cx,cz)&&!inRiver(cx,cz)&&!bridgeH(cx,cz))cars.push([cx,cz,Math.atan2(-d[1],d[0])+(sd>0?Math.PI:0)]);  // traffic keeps left: kerbside cars face the flow
+          s+=5.4+r()*1.2;}}
+      }
+      along+=L;}
+  }
+  const dummy=new THREE.Object3D();
+  // lamp standard: tapered steel column with an outreach arm and a flat lantern
+  const la=new Acc();const grey=lin('#5d6264');
+  for(let k=0;k<8;k++){const a0=k/8*Math.PI*2,a1=(k+1)/8*Math.PI*2;const P=(a,r,y)=>[Math.cos(a)*r,y,Math.sin(a)*r];
+    la.quad(P(a0,.09,0),P(a1,.09,0),P(a1,.05,7),P(a0,.05,7),[Math.cos((a0+a1)/2),0,Math.sin((a0+a1)/2)],grey,[0,0],[1,0],[1,1],[0,1]);}
+  la.box(0,7.0,.6,.06,.06,1.2,grey);la.box(0,6.95,1.25,.28,.12,.55,lin('#3d4244'));la.box(0,6.88,1.25,.22,.02,.45,lin('#e9e6d8'));
+  const lm=new THREE.InstancedMesh(la.geom(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.4}),lamps.length);
+  lamps.forEach(([x,z,yaw],i)=>{dummy.position.set(x,landH(x,z)+.18,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();lm.setMatrixAt(i,dummy.matrix);});
+  lm.castShadow=true;SC.add(lm);
+  // a generic hatchback: an extruded side profile, wraparound glass and wheels
+  const prof=(pts)=>{const sh=new THREE.Shape();pts.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));return sh;};
+  const bodyG=new THREE.ExtrudeGeometry(prof([[-2.02,.3],[2.02,.3],[2.08,.6],[1.95,.84],[.95,.97],[.35,1.42],[-1.5,1.46],[-1.98,1.06],[-2.06,.62]]),
+    {depth:1.62,bevelEnabled:true,bevelThickness:.06,bevelSize:.06,bevelSegments:2,curveSegments:2});bodyG.translate(0,0,-.81);
+  const glassG=new THREE.ExtrudeGeometry(prof([[.99,.97],[.39,1.445],[-1.53,1.485],[-2.03,1.07],[-2.06,.97]]),{depth:1.76,bevelEnabled:false});glassG.translate(0,0,-.88);
+  bodyG.setAttribute('color',new THREE.BufferAttribute(new Float32Array(bodyG.attributes.position.count*3).fill(1),3));
+  const wheelG=new THREE.CylinderGeometry(.31,.31,.2,14);wheelG.rotateX(Math.PI/2);
+  const carCols=[['#e8e8e6',4],['#1c1d20',3],['#8c9196',3],['#b9bcbf',3],['#5b1f22',1],['#22324f',1.4],['#3c4c44',.6],['#8a1d1f',.8],['#d6d2c4',.6]].map(([h,w])=>[lin(h),w]);
+  const bm=new THREE.InstancedMesh(bodyG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.05,envMap:ENV,envMapIntensity:.45}),cars.length);
+  const gm=new THREE.InstancedMesh(glassG,new THREE.MeshStandardMaterial({color:C('#1b2024'),roughness:.08,envMap:ENV,envMapIntensity:1.1}),cars.length);
+  const wm=new THREE.InstancedMesh(wheelG,new THREE.MeshStandardMaterial({color:C('#161616'),roughness:.85}),cars.length*4);
+  const col=new THREE.Color(),wd=new THREE.Object3D();
+  cars.forEach(([x,z,th],i)=>{const y=landH(x,z)+.08;dummy.position.set(x,y,z);dummy.rotation.set(0,th,0);const sc=.92+hashi(i,3)*.16;dummy.scale.set(sc,.95+hashi(i,4)*.1,1);dummy.updateMatrix();
+    bm.setMatrixAt(i,dummy.matrix);gm.setMatrixAt(i,dummy.matrix);const c=pick(carCols,hashi(i,5));col.setRGB(c[0],c[1],c[2]);bm.setColorAt(i,col);
+    let k=0;for(const fx of[-1.32,1.3])for(const fz of[-.76,.76]){wd.position.set(fx,.31,fz);wd.updateMatrix();wd.matrix.premultiply(dummy.matrix);wm.setMatrixAt(i*4+k++,wd.matrix);}});
+  for(const m of[bm,gm,wm]){m.castShadow=true;m.receiveShadow=true;SC.add(m);}
+  window.__COUNTS={lamps:lamps.length,cars:cars.length};
+}
+
 /* ================= camera and controls ================= */
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.4,12000);
 const ORB={x:60,y:8,z:140,dist:900,yaw:-.75,pitch:.55};
@@ -1417,7 +1471,11 @@ function startWalk(x,z,yaw){mode='walk';WALK.x=x;WALK.z=z;WALK.yaw=yaw;WALK.pitc
 function flyTo(o,dur=1.4){const from={...ORB};anim={from,to:o,t:0,dur};if(mode!=='orbit')setMode('orbit');}
 function roadMid(name){const segs=D.roads.filter(r=>r.n===name);if(!segs.length)return null;let best=null,bl=0;
   for(const r of segs){let L=0;for(let i=0;i<r.p.length-1;i++)L+=Math.hypot(r.p[i+1][0]-r.p[i][0],r.p[i+1][1]-r.p[i][1]);if(L>bl){bl=L;best=r;}}
-  const p=best.p,i=Math.floor(p.length/2)-1,a=p[Math.max(0,i)],b=p[Math.max(1,i+1)];return {x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,yaw:Math.atan2(-(b[0]-a[0]),-(b[1]-a[1]))};}
+  // start on a vertex of the centreline (those lie on the street), clear of buildings
+  const p=best.p;let i=Math.max(0,Math.floor(p.length/2)-1),b=p[Math.min(p.length-1,i+1)];let a=p[i];
+  if(Math.hypot(b[0]-a[0],b[1]-a[1])<1&&i>0){a=p[i-1];}
+  let x=a[0],z=a[1];for(let k=0;k<60&&blockedR(x,z);k++){x=a[0]+(Math.random()-.5)*k*.4;z=a[1]+(Math.random()-.5)*k*.4;}
+  return {x,z,yaw:Math.atan2(-(b[0]-a[0]),-(b[1]-a[1]))};}
 const cath=D.buildings.find(b=>b.k==='cathedral');
 const cathC=cath?cath.p[0].g.reduce((s,p)=>[s[0]+p[0]/cath.p[0].g.length,s[1]+p[1]/cath.p[0].g.length],[0,0]):[159,220];
 const lowerB=BRIDGES.find(b=>/Lower/.test(b.name)),upperB=BRIDGES.find(b=>/Upper/.test(b.name));
