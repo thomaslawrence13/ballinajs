@@ -61,6 +61,7 @@ Compass convention: −z runs upstream (roughly NNE), so the Lower Bridge lies d
 ```
 index.html                     The game — world, rendering, audio, UI, and the inlined street-prop pack (single file)
 docs/pearse-street-register.md Dimensioned reference register for the Pearse Street corridor
+docs/ballina-reality-audit.md  Layout, bridges, roads and building motifs checked against OSM and the NIAH survey
 ```
 
 ### The inlined prop pack
