@@ -780,6 +780,29 @@ const occupied=raster(x=>{x.fillStyle='#fff';
 });
 
 const streetMask=raster(x=>{x.fillStyle='#fff';for(const k of['carriage','footpath','footways','parking']){pathRings(x,D[k]);x.fill('evenodd');}});
+
+// Countryside: beyond the built-up edge, a patchwork of small fields bounded by hedgerows.
+// The lattice is skewed off the compass so boundaries do not run in tidy rows.
+const urbanFar=blur(bldMask,12,2);
+const parkMask=raster(x=>{x.fillStyle='#fff';for(const k of['green','pitch']){pathRings(x,D[k]);x.fill('evenodd');}});
+const openAt=(x,z)=>Math.abs(x)<886&&Math.abs(z)<1086&&samp(urbanFar,x,z)<.035&&samp(occupied,x,z)<.15&&samp(riverZone,x,z)<.05&&samp(parkMask,x,z)<.3;
+const FIELD={sp:84,n:40,rot:.33};
+FIELD.P=[];{const cr=Math.cos(FIELD.rot),sr=Math.sin(FIELD.rot),n=FIELD.n,sp=FIELD.sp;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    // fields stretch along one axis, as Mayo farms do: long strips back from the road
+    const u=(i-n/2)*sp*1.25+(hashi(i,j*3+1)-.5)*sp*.6,v=(j-n/2)*sp*.8+(hashi(i*5+2,j)-.5)*sp*.45;
+    FIELD.P.push([u*cr-v*sr,u*sr+v*cr]);}}
+FIELD.at=(i,j)=>FIELD.P[j*FIELD.n+i];
+const FIELD_COLS=[['#52693a',4],['#4b6236',3],['#5a713f',3],['#6b7a48',1.4],['#5a6345',1.2],['#607842',2],['#77825a',.5]];
+const FIELDC=(()=>{const c=document.createElement('canvas');c.width=MNX;c.height=MNZ;const x=c.getContext('2d');
+  x.setTransform(1/MS,0,0,1/MS,-MX0/MS,-MZ0/MS);
+  for(let j=0;j<FIELD.n-1;j++)for(let i=0;i<FIELD.n-1;i++){const q=[FIELD.at(i,j),FIELD.at(i+1,j),FIELD.at(i+1,j+1),FIELD.at(i,j+1)];
+    x.fillStyle=pick(FIELD_COLS,hashi(i*31+7,j*17+3));x.beginPath();q.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill();}
+  const d=x.getImageData(0,0,MNX,MNZ).data,L=new Float32Array(256);for(let i=0;i<256;i++)L[i]=Math.pow(i/255,2.2);
+  const o=new Float32Array(MNX*MNZ*3);for(let i=0;i<MNX*MNZ;i++){o[i*3]=L[d[i*4]];o[i*3+1]=L[d[i*4+1]];o[i*3+2]=L[d[i*4+2]];}return o;})();
+function fieldCol(x,z){const i=clamp(Math.floor((x-MX0)/MS),0,MNX-1),j=clamp(Math.floor((z-MZ0)/MS),0,MNZ-1),k=(j*MNX+i)*3;return [FIELDC[k],FIELDC[k+1],FIELDC[k+2]];}
+function fieldOpen(x,z){if(Math.abs(x)>898||Math.abs(z)>1098)return 0;
+  return (1-smooth(.01,.05,samp(urbanFar,x,z)))*(1-samp(parkMask,x,z))*(1-smooth(.05,.35,samp(riverNear,x,z)));}
 // Ground ambient occlusion: buildings and walls darken the ground at their feet (1 m raster, blurred).
 const AOTEX=(()=>{
   const W=1800,H=2200,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
@@ -802,6 +825,8 @@ const grassA=lin('#6b7a4c'),grassB=lin('#5d6d43'),grassC=lin('#77835a'),mud=lin(
 function groundCol(x,z,h){
   const v=hashi(Math.floor(x/4)*7+3,Math.floor(z/4)*13+5),f=Math.sin(x*.013+Math.sin(z*.011)*2)*.5+.5;
   let c=v<.33?grassA:v<.66?grassB:grassC;c=c.map((q,m)=>lerp(q,(f>.5?grassC:grassB)[m],.35));
+  const fo=fieldOpen(x,z);
+  if(fo>0){const fc=fieldCol(x,z),nn=.86+.22*hashi(Math.floor(x/6)*3+1,Math.floor(z/6)*5+2)+.1*Math.sin(x*.05+z*.031);c=c.map((q,m)=>lerp(q,fc[m]*nn,fo*.7));}
   const ur=smooth(.1,.38,samp(urban,x,z));
   c=c.map((q,m)=>lerp(q,yard[m],ur*.8));
   const wet=smooth(.0,.35,samp(riverNear,x,z))*.5;c=c.map((q,m)=>lerp(q,mud[m],wet));
@@ -835,7 +860,79 @@ function groundCol(x,z,h){
   const op=og.attributes.position;for(let i=0;i<op.count;i++){const x=op.getX(i),z=op.getZ(i);
     const inside=Math.max(Math.abs(x)/905,Math.abs(z)/1105);op.setY(i,inside<1?-30:demH(x,z)-.6-Math.min(8,(inside-1)*6));}
   og.computeVertexNormals();
-  const om=new THREE.Mesh(og,new THREE.MeshStandardMaterial({color:C('#72824f'),roughness:1,map:tiled(TEX.grass,9)}));om.receiveShadow=true;SC.add(om);
+  // the same patchwork, painted: fields, hedge lines and their trees, repeating every 1.6 km
+  const FT=canvasTex(1024,1024,(x,w,h)=>{const r=rng(55),n=18,sp=w/n,P=[];
+    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const e=i===0||i===n||j===0||j===n;P.push([i*sp+(e?0:(r()-.5)*sp*.6),j*sp+(e?0:(r()-.5)*sp*.6)]);}
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=[P[j*(n+1)+i],P[j*(n+1)+i+1],P[(j+1)*(n+1)+i+1],P[(j+1)*(n+1)+i]];
+      x.fillStyle=pick(FIELD_COLS,r());x.beginPath();q.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill();
+      x.strokeStyle='#2f4024';x.lineWidth=2.2;if(r()>.15){x.beginPath();x.moveTo(...q[0]);x.lineTo(...q[1]);x.stroke();}if(r()>.12){x.beginPath();x.moveTo(...q[0]);x.lineTo(...q[3]);x.stroke();}
+      for(let k=0;k<3;k++){if(r()<.5)continue;const a=q[r()<.5?0:3],b=q[r()<.5?1:0],t=r();x.fillStyle='#2a3a20';x.beginPath();x.arc(lerp(a[0],b[0],t),lerp(a[1],b[1],t),2.5+r()*2.5,0,7);x.fill();}}});
+  FT.repeat.set(14000/1600,14000/1600);
+  const om=new THREE.Mesh(og,new THREE.MeshStandardMaterial({color:C('#ffffff'),roughness:1,map:FT}));om.receiveShadow=true;SC.add(om);
+}
+
+// Hedgerows: lumpy whitethorn-and-bramble banks on every field boundary and along country roads,
+// broken by gateways, with ash and sycamore standing up out of them.
+const HEDGE_TREES=[];
+{
+  const HT=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#26341e';x.fillRect(0,0,w,h);const r=rng(901);
+    for(let i=0;i<2600;i++){const px=r()*w,py=r()*h,l=r();x.fillStyle=l<.25?`rgba(18,26,14,.9)`:`rgb(${40+l*48|0},${58+l*55|0},${26+l*28|0})`;
+      x.save();x.translate(px,py);x.rotate(r()*6.283);x.beginPath();x.ellipse(0,0,2+r()*3.5,1.2+r()*1.6,0,0,7);x.fill();x.restore();}
+    for(let i=0;i<60;i++){x.fillStyle=r()<.5?'rgba(235,232,220,.85)':'rgba(120,40,60,.6)';x.beginPath();x.arc(r()*w,r()*h,1.1,0,7);x.fill();}});
+  const A=new Acc(),GA=new Acc(),r=rng(4242);let nRun=0,nGate=0;
+  const PRO=[[-1,0],[-1.08,.42],[-.8,.86],[-.3,1],[.3,1],[.8,.86],[1.08,.42],[1,0]];
+  const PN=[[-1,.05],[-.95,.3],[-.6,.8],[-.15,1],[.15,1],[.6,.8],[.95,.3],[1,.05]];
+  const nz=(s,k)=>Math.sin(s*.19+k)*.5+Math.sin(s*.53+k*2.1)*.3+Math.sin(s*1.31+k*.7)*.2;
+  const gateC=lin('#8f9396'),postC=lin('#6b6458');
+  function run(pts,seed){
+    if(pts.length<3)return;nRun++;
+    let s=0;const ring=[];
+    for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[Math.min(i+1,pts.length-1)],o=pts[Math.max(i-1,0)];
+      let tx=q[0]-o[0],tz=q[1]-o[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
+      if(i)s+=Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]);
+      const h=2.1+.8*nz(s,seed)+.3*hashi(seed,i),hw=1.15+.35*nz(s*.7,seed+3),g=landH(p[0],p[1])-.15;
+      const lit=.8+.35*hashi(seed*7,i);
+      ring.push(PRO.map(([o,y],k)=>{const j=(y>.3?1:0)*(hashi(seed*31+i,k)-.5)*.5;return {p:[p[0]-tz*o*(hw+j),g+y*h+(y>.9?j*.8:0),p[1]+tx*o*(hw+j)],n:[-tz*PN[k][0],PN[k][1],tx*PN[k][0]],u:[s/2.2,(k<4?k:7-k)*h*.3+(k>3?1.3:0)],c:[lit*(y>.9?1.05:.9),lit*(y>.9?1.05:.9),lit*.9]};}));
+      if(r()<.085){const k=r()<.08?1:r()<.22?2:0;HEDGE_TREES.push([p[0]+(r()-.5)*.8,p[1]+(r()-.5)*.8,k===2?3.2+r()*1.8:6+r()*8,k]);}}
+    for(let i=0;i<ring.length-1;i++)for(let k=0;k<PRO.length-1;k++){const a=ring[i][k],b=ring[i+1][k],c=ring[i+1][k+1],d=ring[i][k+1];
+      for(const v of[a,b,c,a,c,d])A.vert(v.p,v.n,v.c,v.u);}
+    // close the ends
+    for(const [e,dir] of[[ring[0],-1],[ring[ring.length-1],1]]){const m=e[3].p.map((q,j)=>(q+e[4].p[j])/2);m[1]=e[0].p[1];
+      for(let k=0;k<PRO.length-1;k++){A.vert(m,[0,1,0],e[k].c,[0,0]);A.vert(e[dir>0?k:k+1].p,[0,1,0],e[k].c,[1,0]);A.vert(e[dir>0?k+1:k].p,[0,1,0],e[k].c,[1,1]);}}
+  }
+  // a galvanised five-bar gate across a gap, hung on concrete posts
+  function gate(p,t){nGate++;const g=landH(p[0],p[1]);const n=[-t[1],t[0]];
+    for(const sgn of[-1,1])GA.box(p[0]+t[0]*sgn*1.95,g+.65,p[1]+t[1]*sgn*1.95,.22,1.5,.22,postC,t);
+    for(let b=0;b<5;b++)GA.box(p[0],g+.25+b*.24,p[1],3.6,.045,.045,gateC,t);
+    GA.box(p[0]-t[0]*1.75,g+.75,p[1]-t[1]*1.75,.05,1.1,.05,gateC,t);
+  }
+  function lay(pts,seed){
+    // walk the line; keep the open stretches, leave a gateway now and then
+    let cur=[],gapAt=pts.length>14&&r()<.55?6+Math.floor(r()*(pts.length-12)):-99;
+    for(let i=0;i<pts.length;i++){const p=pts[i];
+      if(i===gapAt||i===gapAt+1){if(i===gapAt&&openAt(p[0],p[1])&&cur.length){const q=pts[i+1]||p,t0=[q[0]-p[0],q[1]-p[1]],tl=Math.hypot(...t0)||1;gate([(p[0]+q[0])/2,(p[1]+q[1])/2],[t0[0]/tl,t0[1]/tl]);}
+        run(cur,seed+i);cur=[];continue;}
+      if(openAt(p[0],p[1]))cur.push(p);else{run(cur,seed+i);cur=[];}}
+    run(cur,seed+999);
+  }
+  const STEP=2.4;
+  function edge(a,b,seed){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(2,Math.ceil(L/STEP)),t=[(b[0]-a[0])/L,(b[1]-a[1])/L];const pts=[];
+    for(let k=0;k<=n;k++){const s=k/n,w=Math.sin(s*Math.PI)*(Math.sin(s*7+seed)*1.4+Math.sin(s*17.3+seed*.3)*.5);pts.push([lerp(a[0],b[0],s)-t[1]*w,lerp(a[1],b[1],s)+t[0]*w]);}
+    lay(pts,seed);}
+  const n=FIELD.n;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    if(i<n-1&&hashi(i*13+1,j*7+2)>.16)edge(FIELD.at(i,j),FIELD.at(i+1,j),i*97+j*31);
+    if(j<n-1&&hashi(i*11+5,j*19+3)>.12)edge(FIELD.at(i,j),FIELD.at(i,j+1),i*53+j*71+7);}
+  // country roads run between hedges, set back past the verge
+  for(const rd of D.roads){if(rd.b||!['trunk','primary','secondary','tertiary','unclassified','residential','service','track'].includes(rd.k))continue;
+    const off=(rd.w||5)/2+2.2;
+    for(const sd of[-1,1]){const pts=[];
+      for(let i=0;i<rd.p.length-1;i++){const a=rd.p[i],b=rd.p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.1)continue;const t=[(b[0]-a[0])/L,(b[1]-a[1])/L];
+        for(let s=0;s<L;s+=STEP)pts.push([a[0]+t[0]*s-t[1]*off*sd,a[1]+t[1]*s+t[0]*off*sd]);}
+      if(pts.length>3)lay(pts,(rd.id|0)%9973+(sd>0?5:0));}}
+  const hm=addMesh(A,new THREE.MeshStandardMaterial({vertexColors:true,map:tiled(HT,1),roughness:1}),true,true);
+  addMesh(GA,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.4,envMap:ENV,envMapIntensity:.5}),true,true);
+  window.__COUNTS=Object.assign(window.__COUNTS||{},{hedgeRuns:nRun,hedgeTris:A.P.length/9|0,gates:nGate,hedgeTrees:HEDGE_TREES.length});
 }
 
 function surfMat(tex,metres,color,rough,po){const m=new THREE.MeshStandardMaterial({vertexColors:true,map:tiled(tex,metres),color:color||0xffffff,roughness:rough==null?.95:rough,
@@ -1102,7 +1199,7 @@ varying vec4 vW;varying vec4 vI;varying vec4 vX;varying vec3 vWP;varying vec3 vN
 float fh1(float n){return fract(sin(n*12.9898)*43758.5453);}
 float fh2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float fvn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fh2(i),fh2(i+vec2(1.,0.)),f.x),mix(fh2(i+vec2(0.,1.)),fh2(i+vec2(1.,1.)),f.x),f.y);}
-float aas(float e,float x){float w=clamp(fwidth(x)*.75,1e-4,.04);return smoothstep(e-w,e+w,x);}
+float aas(float e,float x){float w=clamp(fwidth(x)*.75,1e-4,.15);return smoothstep(e-w,e+w,x);}
 float rectf(vec2 p,vec2 a,vec2 b){return aas(a.x,p.x)*(1.-aas(b.x,p.x))*aas(a.y,p.y)*(1.-aas(b.y,p.y));}
 vec3 doorCol(float h){if(h<.2)return vec3(.42,.05,.04);if(h<.34)return vec3(.04,.09,.22);if(h<.48)return vec3(.04,.15,.08);if(h<.6)return vec3(.025,.025,.03);
   if(h<.7)return vec3(.6,.42,.06);if(h<.82)return vec3(.78,.78,.75);return vec3(.22,.11,.05);}
@@ -1114,7 +1211,7 @@ float fGl=0.;
   vec3 fc=diffuseColor.rgb;
   float u=vW.x,v=vW.y,L=floor(vW.z*100.+.5)/100.,H=floor(vW.w*100.+.5)/100.,st=floor(vI.x+.5),ty=floor(vI.y+.5),sd=floor(vI.z*100.+.5)/100.,ws=mod(floor(vI.w+.5),4.),fi=floor((floor(vI.w+.5))/4.+.01);
   vec3 Vw=normalize(cameraPosition-vWP),Nw=normalize(vNw),Tw=vec3(-Nw.z,0.,Nw.x)*vX.x;
-  float vz=max(dot(Vw,Nw),.08);vec2 par=vec2(dot(Vw,Tw),Vw.y)/vz;   // lateral shift per metre of depth
+  float vz=max(dot(Vw,Nw),.16);vec2 par=vec2(dot(Vw,Tw),Vw.y)/vz;   // lateral shift per metre of depth
   float n1=fvn(vec2(u*.45+sd*41.,v*.45)),n2=fvn(vec2(u,v)*6.+sd*17.);
   fc*=.9+.15*n1+.05*n2;
   float strk=fvn(vec2(u*2.7+sd*9.,v*.12));
@@ -1191,6 +1288,11 @@ float fGl=0.;
         wh=min(wh,H-.3-(v-sv)-sill);
         vec2 q=vec2(bu,sv-sill);
         if(wh>.5){
+        // painted window surrounds, a Ballina habit: cream on dark fronts, white or stone on pale ones
+        vec3 rc=fc;float hs=fh1(sd*5.7+3.);
+        float lum=dot(fc,vec3(.3,.59,.11));if(ty>1.5&&(hs>.38||lum<.3)){vec3 sc=lum<.3?vec3(.74,.72,.64):(hs>.72?vec3(.88,.88,.86):fc*.8);
+          float band=rectf(q,vec2(-ww*.5-.15,-.02),vec2(ww*.5+.15,wh+.15))*(1.-rectf(q,vec2(-ww*.5,0.),vec2(ww*.5,wh)));
+          fc=mix(fc,sc,band);rc=sc;}
         fc=mix(fc,vec3(.42,.42,.39),rectf(q,vec2(-ww*.5-.09,-.12),vec2(ww*.5+.09,0.)));
         fc*=1.-.12*rectf(q,vec2(-ww*.5,-.9),vec2(ww*.5,-.12))*smoothstep(-.9,-.12,q.y);
         float op=rectf(q,vec2(-ww*.5,0.),vec2(ww*.5,wh));
@@ -1220,7 +1322,7 @@ float fGl=0.;
           gc=mix(gc,frame,bar);
           wc=mix(wc,gc,inG);
           fGl=max(fGl,inG*(1.-bar)*op*inW);
-          vec3 rv=fc*(q.y>wh?.52:q.y<0.?.92:.74);
+          vec3 rv=rc*(q.y>wh?.5:q.y<0.?.95:(par.x*q0.x>0.?.6:.86));
           fc=mix(fc,mix(rv,wc,inW),op);
         }}
       }
@@ -1533,6 +1635,7 @@ const FASCIAS=[];
   const spots=[];  // [x,z,height,kind]  kind 0 broadleaf, 1 conifer, 2 garden shrub
   const r=rng(77);
   for(const t of D.trees)spots.push([t[0],t[1],8+r()*7,0]);
+  for(const t of HEDGE_TREES)spots.push(t);
   for(const row of D.treerows)for(let i=0;i<row.length-1;i++){const a=row[i],b=row[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let s=0;s<L;s+=7)spots.push([lerp(a[0],b[0],s/L),lerp(a[1],b[1],s/L),7+r()*5,0]);}
   // parkland: scattered trees towards the edges of green spaces
   for(const pg of D.green){const ring=pg[0];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of ring){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1]);}
@@ -1684,9 +1787,9 @@ const FASCIAS=[];
     const glassSide=x=>x<o.ws0-.04&&x>o.side1&&!(x>o.bp0&&x<o.bp1),glassTop=x=>(x<o.ws0&&x>o.ws1+.02)||(x<o.rw0-.02&&x>o.rw1);
     for(const x of xs){const w=wid(x),b=belt(x),r=Math.max(roof(x),b+.04),y0=bot(x),green=r-b>.12;
       const ring=[[y0-.02,0],[y0,w*.9],[y0+.12,w],[b-.18,w*1.01],[b-.02,w*.985],[b+.01,w*.96],[r,green?w*.74:w*.8],[r+.025,w*.55],[r+.035,w*.28],[r+.04,0]];
-      for(const [y,z] of ring){P.push(x,y,z);
-        const c=z===0?.1:1;
-        Cl.push(c,c,c);}}
+      ring.forEach(([y,z],k)=>{P.push(x,y,z);
+        const c=k===0?.1:1;
+        Cl.push(c,c,c);});}
     const S=xs.length,idx=(i,k)=>i*ringN+k;
     for(let i=0;i<S-1;i++){const xm=(xs[i]+xs[i+1])/2;
       for(let k=0;k<ringN-1;k++){const q=[idx(i,k),idx(i+1,k),idx(i+1,k+1),idx(i,k+1)];
@@ -1752,7 +1855,7 @@ const FASCIAS=[];
                    makeCar({len:4.45,w:.92,beltF:.98,beltR:1.1,roof:1.66,ws0:.95,ws1:.05,rw0:-1.7,rw1:-2.16,side1:-1.62,bp0:-.55,bp1:-.42,wb:1.36})];
   const carCols=[['#e8e8e6',4],['#1c1d20',3],['#8c9196',3],['#b9bcbf',3],['#5b1f22',1],['#22324f',1.4],['#3c4c44',.6],['#8a1d1f',.8],['#d6d2c4',.6],['#40464c',1.5]].map(([h,w])=>[lin(h),w]);
   const paint=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.1,envMap:ENV,envMapIntensity:.55});
-  const glassM=new THREE.MeshStandardMaterial({color:C('#161b1f'),roughness:.05,envMap:ENV,envMapIntensity:1.2});
+  const glassM=new THREE.MeshStandardMaterial({color:C('#0b0e10'),roughness:.08,envMap:ENV,envMapIntensity:.62});
   const partM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.2,envMap:ENV,envMapIntensity:.4});
   const col=new THREE.Color();
   CAR_TYPES.forEach((T,ti)=>{
