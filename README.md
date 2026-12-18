@@ -1,10 +1,10 @@
-# PÚKA — Mischief on the Moy
+# Ballina, Co. Mayo — 3D town model
 
-A single-file, open-world 3D romp through a stylised Ballina, Co. Mayo, built with three.js. You are the púca — Ireland's shapeshifting trickster — loose on the quays at dusk. Scatter the ducks, raid the picnics, ride anything that moves, pocket every golden spud and photograph a leaping salmon at the Ridge Pool weir, all before the Angelus rings out over St Muredach's.
+A walkable 3D model of Ballina built from real map data. The street plan, building footprints, the River Moy, its bridges and weir, and the ground levels all come from OpenStreetMap and the EU-DEM terrain model. Facades and roofs follow the town's recorded vernacular (NIAH): rendered and painted terraces under slate, sash and uPVC windows, panelled doors with fanlights, and painted shopfronts with fascias, pilasters and stall risers. Business names on the fascias come from OSM.
 
-Everything lives in `index.html`: geometry, lighting, physics, sound (all synthesised live), UI and save data. No build step, no dependencies to install — the only external fetch is three.js from a CDN, with fallbacks.
+The earlier game (*PÚKA — Mischief on the Moy*) has been retired. It is still in the git history.
 
-## Play
+## View it
 
 Open `index.html` in a browser, or serve the folder:
 
@@ -13,72 +13,52 @@ python3 -m http.server 8000
 # then visit http://localhost:8000
 ```
 
-A WebGL-capable browser is required. Quality auto-scales (High / Medium / Low can be forced from the title screen), and touch devices get a virtual stick.
+Everything is inlined except three.js r128, which loads from a CDN. A WebGL-capable browser is required.
 
-### Modes
-
-| Mode | Clock | Notes |
-| --- | --- | --- |
-| Chill dusk | ∞ | No bell; learn the town |
-| Evening | 6:00 | The classic run |
-| Market day | 4:00 | Busy streets, extra traffic |
-
-Three light presets (Blue Dusk, Golden Hour, Atlantic Morning) re-grade the whole town, including the lamp glow.
-
-### Controls
-
-| Key | Action |
+| Mode | Controls |
 | --- | --- |
-| `WASD` | Scamper (relative to camera) |
-| `SPACE` | Hop — again mid-air for a double-hop flip |
-| `SHIFT` | Dash (short cooldown) |
-| Drag / wheel | Orbit / zoom camera |
-| `P` | Photo mode — time stands still |
-| `V` | Album — saved postcards |
-| `M` | Map of Béal an Átha |
-| `E` | Read the lore of the nearest landmark |
-| `R` | Restart the evening |
-| `ESC` | Pause |
+| Fly | Drag to turn · right-drag or Shift-drag to pan · wheel or pinch to zoom · WASD to move · Q/E to rotate |
+| Walk | Drag to look · WASD or arrow keys to walk · Shift to hurry. Buildings and the river block the way. |
 
-Touch: left stick moves, right drag looks.
+The panel has viewpoints: the town, Lower Bridge, Upper Bridge, the cathedral, the Ridge Pool and weir, Pearse Street, Tone Street, Bridge Street and Ardnaree.
 
-## The town
+## Coordinates
 
-The map follows a stylised OpenStreetMap layout of Ballina at a **nominal 1 unit = 1 metre** scale — the Moy ≈ 55 m wide, the Lower Bridge ≈ 80 m, the cathedral tower and spire ≈ 56 m. Streets, plots, the river, quays, both bridges and the Salmon Weir are modelled separately (carriageways, kerbs, footpaths, crossing points). Landmarks hand-modelled: St Muredach's Cathedral, the Jackie Clarke Collection, the Humbert Monument, the Ice House, and the Belleek woods with their fairy trail.
+Units are metres. x points east and z points south, so north is −z. The origin is 54.1149 N, 9.1530 W. The Moy runs north-north-east through the model, with the town centre on the west bank and Ardnaree and the cathedral on the east bank.
 
-Compass convention: +z runs downstream (roughly NNE) and −z upstream (roughly SSW). Facing downstream, the right bank is −x: the east bank (Ardnaree), with Cathedral Road, St Muredach's, the abbey ruins and the Ice House. The town bank is +x: the Emmet Street quay, Pearse Street, Jackie Clarke and the Humbert memorial. The Lower Bridge lies downstream of the cathedral, the 1836 Upper Bridge upstream, and the Salmon Weir and its footbridge beyond it. Unsurveyed dimensions remain approximations.
+## How it is built
 
-## Things to do
+| Step | File | What it does |
+| --- | --- | --- |
+| Bake | `tools/bake.py` | Reads an OSM extract and a DEM grid. Writes `data/ballina.json`: buildings (footprints, levels, front and party walls, roof form and ridge axis, shop names), road centrelines and widths, merged carriageway, footpath, parking and green polygons, river, banks and weir, trees, walls and terrain. Needs `shapely`. |
+| Build | `tools/build.py` | Inlines `data/ballina.json`, `src/cathedral.js` and `src/viewer.js` into `src/page.html` to make `index.html`. |
+| Viewer | `src/viewer.js` | Builds the scene in three.js: draped ground surfaces, kerbs and markings, water and quay walls, masonry arch bridges, buildings with a procedural facade shader, gable and hip roofs with chimneys, trees, and the camera controls. |
+| Cathedral | `src/cathedral.js` | A detailed model of St Muredach's Cathedral, placed and turned to its OSM footprint. |
 
-- **Golden spuds** — twelve hide on porch roofs, bridge rails, crate stacks, the weir crest, the jetty, the fairy ring at Belleek and one market canopy. The minimap marks every one still out there.
-- **Rides** — stand on a moving car, the post van, the cruiser or the fish raft for 3 seconds to ride it; the cruiser carries a spud on its bow.
-- **Mischief & combos** — chain antics within 4 seconds for ×2/×3 multipliers; falling in the Moy costs 50 mischief and drowns your combo.
-- **Salmon** — they leap at the Ridge Pool weir; when the PHOTO button glows gold, freeze the moment.
-- **Ranks** — Wee Sprite → Bold Trickster (500) → Quay Terror (1000) → Legend of the Moy (1600), plus a +500 Town Legend bonus for finishing all six tasks before the bell.
+To rebuild after editing the source:
 
-## Repository layout
-
-```
-index.html                     The game — world, rendering, audio, UI, and the inlined street-prop pack (single file)
-docs/pearse-street-register.md Dimensioned reference register for the Pearse Street corridor
-docs/ballina-reality-audit.md  Layout, bridges, roads and building motifs checked against OSM and the NIAH survey
+```bash
+python3 tools/build.py
 ```
 
-### The inlined prop pack
+To re-bake from fresh data, fetch an OSM extract (bbox 54.1070,−9.1640 to 54.1220,−9.1420) plus the full Moy relations so the river polygon closes, and an elevation grid with `tools/fetch_dem.py dem.json` (EU-DEM 25 m via OpenTopoData, 40 m spacing). Then run:
 
-A library of ~130 curated props and creatures across nine districts (Emmet Street quay, cathedral promenade, Pearse Street, Cathedral Road, market square, east park, west green, Belleek, Ridge Pool), embedded in `index.html` so the game stays a single self-contained file. It is wired in:
+```bash
+python3 tools/bake.py map.osm dem.json data/ballina.json relation_2607965.osm relation_2701754.osm
+python3 tools/build.py
+```
 
-- a `STEPS` build stage (`Furnishing the streets…`) calls `PukaAssets.applyLayout('all')` before the town batches are built;
-- `stepGame(dt)` calls `PukaAssets.update(dt)` for creature animation and interactions.
+## Known simplifications
 
-Geometry is pushed into the game's own vertex-colour batches, colliders into `COLL` (with tags, so tag-aware collision applies), and each prop registers a pin via `mapRect()` so everything shows on the minimap and the M-map screen. Spud anchors are only created when explicitly requested, keeping the twelve-spud task intact. The pack still supports standalone use (its own fallback batches) if extracted — see its header comment inside `index.html` for the full API (`build`, `scatter`, `applyLayout`, `update`, `configure`).
+- Ground heights come from a 25 m DEM, so small slopes and steps are smoothed. Water levels are set by hand: 1.0 m below the salmon weir (tidal) and 3.0 m above it.
+- Facade details (bay rhythm, window styles, door colours, wall colours) are generated per building from the NIAH patterns, not surveyed building by building.
+- Arch counts and profiles for the Lower and Upper Bridges follow the NIAH records. Their spans are fitted to the OSM river width.
 
-## Documentation conventions
+## Documentation
 
-`docs/pearse-street-register.md` maintains a strict provenance regime for dimensions: **[D] Documented** (traceable to a named source), **[M] Model** (a decision, not evidence) and **[O] Open** (no adequate source yet — never silently promoted to a number). Changes to documented rows require a new source, not a better-looking guess.
+- `docs/ballina-reality-audit.md`: the comparison of the old game against the real town that led to this rebuild.
+- `docs/pearse-street-register.md`: the Pearse Street building register.
 
 ## Credits
 
-- Map layout after OpenStreetMap © contributors, ODbL.
-- Street profiles and Moy-side public realm informed by Mayo County Council planning and conservation material; unsurveyed details remain approximations.
-- Rendering by [three.js](https://threejs.org/) (r128 via CDN with fallbacks). Every sound is synthesised live — no audio files.
+Map data © OpenStreetMap contributors, available under the Open Database Licence (ODbL). Terrain: EU-DEM v1.1 (Copernicus Land Monitoring Service), served by OpenTopoData. Building descriptions: National Inventory of Architectural Heritage (NIAH).
