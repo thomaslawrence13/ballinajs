@@ -287,16 +287,30 @@ for idx, (wid, t, p) in enumerate(blds):
         depth = t1 - t0
         main_d = min(depth, 9.5 if kind != 'house' or lv > 1 else 8.5)
         if front < 0: main_d = depth
+        inv = lambda g: affinity.affine_transform(g, [ux, nxv, uz, nzv, 0, 0])
         band = box(s0 - 1, t0, s1 + 1, t0 + main_d)
         main_loc = loc.intersection(band)
         ok = isinstance(main_loc, Polygon) and main_loc.area > 0.88 * main_loc.minimum_rotated_rectangle.area
+        main = None
         if ok:
-            inv = lambda g: affinity.affine_transform(g, [ux, nxv, uz, nzv, 0, 0])
             mrr = main_loc.minimum_rotated_rectangle
             main = inv(mrr if mrr.area < main_loc.area * 1.04 else main_loc).intersection(p)
-            if isinstance(main, Polygon) and len(ccw(main.exterior.coords)) == 4:
+            if not (isinstance(main, Polygon) and len(ccw(main.exterior.coords)) == 4): main = None
+        if main is None and front >= 0:
+            # irregular blocks: a pitched front range along the street edge only, the rest as rear returns
+            fa = affinity.affine_transform(Point(coords[front]), [ux, uz, nxv, nzv, 0, 0])
+            fb = affinity.affine_transform(Point(coords[(front + 1) % n]), [ux, uz, nxv, nzv, 0, 0])
+            sa, sb = min(fa.x, fb.x), max(fa.x, fb.x); tf = (fa.y + fb.y) / 2
+            if sb - sa > 3.5:
+                for dd in (main_d, 8.0, 6.5, 5.2):
+                    if dd > depth + 0.5: continue
+                    rb = box(sa + 0.02, tf + 0.02, sb - 0.02, tf + dd)
+                    if loc.intersection(rb).area >= 0.975 * rb.area:
+                        main = inv(rb); break
+        if main is not None:
+            if True:
                 roof = 1
-                if 'p' not in flags and h32(wid + 'r') < 0.45: roof = 2
+                if 'p' not in flags and h32(wid + 'r') < (0.6 if kind == 'house' and not centre else 0.4): roof = 2
                 if kind in ('shed', 'garage', 'greenhouse'): roof = 1
                 parts.append(part(main, eaves, roof, (ux, uz), edge_flags(main)))
                 rest = p.difference(main.buffer(0.02))
