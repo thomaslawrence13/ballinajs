@@ -2,13 +2,13 @@
 """Fetch the EU-DEM 25 m elevation grid for the model area from OpenTopoData.
 
 Usage: python3 tools/fetch_dem.py dem.json
-Grid: 40 m spacing, x east -760..760, y north -880..880 metres from 54.1149 N, 9.1530 W.
+Grid: 40 m spacing, x east -760..1480 (the model reaches east to Greenhills), y north -880..880 metres from 54.1149 N, 9.1530 W.
 The public API allows 100 points per request and about one request a second.
 """
 import json, math, sys, time, urllib.request
 LAT0,LON0=54.1149,-9.1530
 kx=111320*math.cos(math.radians(LAT0));ky=110574
-X0,X1,Y0,Y1,S=-760,760,-880,880,40
+X0,X1,Y0,Y1,S=-760,1480,-880,880,40
 xs=list(range(X0,X1+1,S));ys=list(range(Y0,Y1+1,S))
 pts=[(x,y) for y in ys for x in xs]
 out={}

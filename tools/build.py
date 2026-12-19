@@ -10,7 +10,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()
 
 page = rd('src/page.html')
-data = json.dumps(json.loads(rd('data/ballina.json')), separators=(',', ':')).replace('</', '<\\/')
+D = json.loads(rd('data/ballina.json'))
+if os.path.exists(os.path.join(ROOT, 'data/extras.json')): D['x'] = json.loads(rd('data/extras.json'))   # tools/bake_extras.py
+data = json.dumps(D, separators=(',', ':')).replace('</', '<\\/')
 for key, text in (('/*DATA*/', data), ('/*CATHEDRAL*/', rd('src/cathedral.js')), ('/*VIEWER*/', rd('src/viewer.js'))):
     assert key in page, key
     page = page.replace(key, text, 1)

@@ -3,7 +3,8 @@
 
 usage: python3 tools/bake.py map.osm dem.json data/ballina.json [relation_full.osm ...]
 
-map.osm  : OSM API extract, bbox 54.1070,-9.1640 .. 54.1220,-9.1420
+map.osm  : OSM API extracts, bbox 54.1070,-9.1640 .. 54.1220,-9.1420 and the strip east of it
+           to -9.1305 (Greenhills), merged into one file
 extra    : /api/0.6/relation/<id>/full for the Moy water multipolygons (2607965, 2701754),
            whose outer rings reach beyond the bbox
 dem.json : EU-DEM 25 m samples on a 40 m grid (opentopodata eudem25m), see tools/fetch_dem.py
@@ -19,7 +20,7 @@ from shapely import affinity
 
 LAT0, LON0 = 54.1149, -9.1530
 KX = 111320 * math.cos(math.radians(LAT0)); KY = 110574
-XMIN, XMAX, ZMIN, ZMAX = -740, 740, -860, 860
+XMIN, XMAX, ZMIN, ZMAX = -740, 1440, -860, 860
 
 osm = ET.parse(sys.argv[1]).getroot()
 dem = json.load(open(sys.argv[2]))
@@ -359,7 +360,11 @@ bldg_union = unary_union([p for i, t, p in blds])
 green = landpolys(lambda t: t.get('landuse') in ('grass', 'meadow', 'recreation_ground', 'village_green', 'cemetery')
                   or t.get('leisure') in ('park', 'garden', 'playground') or t.get('amenity') == 'grave_yard')
 pitch = landpolys(lambda t: t.get('leisure') in ('pitch', 'sports_centre', 'track'))
-parking = landpolys(lambda t: t.get('amenity') in ('parking',) or t.get('landuse') in ('retail', 'commercial', 'industrial', 'railway'))
+parking = landpolys(lambda t: t.get('amenity') in ('parking',))
+# retail and industrial land is hard-standing only around its buildings (yards, service roads, loading bays);
+# the rest of a mapped business-park polygon is usually still grass or rough ground
+works = landpolys(lambda t: t.get('landuse') in ('retail', 'commercial', 'industrial', 'railway'))
+parking = unary_union([parking, works.intersection(unary_union([p for i, t, p in blds if p.area > 150 and t.get('building') not in ('house', 'residential', 'detached', 'semidetached_house', 'terrace')]).buffer(22, join_style=2))])
 wood = landpolys(lambda t: t.get('natural') in ('wood', 'scrub') or t.get('landuse') == 'forest')
 
 # footpaths: along urban car roads in built-up areas, 2.2 m each side
@@ -397,7 +402,7 @@ lamps = [[round(nodes[k][0], 1), round(nodes[k][1], 1)] for k, v in ntags.items(
 
 # The river is simplified once so the water, banks and quay walls share one edge.
 river_s = unary_union([pg for pg in polys(river.simplify(0.3, preserve_topology=True)) if pg.area >= 1])
-DOMAIN = box(-900, -1100, 900, 1100)
+DOMAIN = box(-900, -1100, 1500, 1100)
 bank = river_s.buffer(8, join_style=2, mitre_limit=3).difference(river_s).intersection(DOMAIN)
 
 data = {
