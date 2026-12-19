@@ -2,9 +2,9 @@
 """Bake the small OpenStreetMap features the main bake leaves out: street furniture,
 crossings, signs, car parks, sports pitches, the railway, graveyards, tanks and playgrounds.
 
-usage: python3 tools/bake_extras.py map.osm data/extras.json
+usage: python3 tools/bake_extras.py all.osm (the merged extract, see tools/bake.py) data/extras.json
 
-map.osm is the same OSM API extract as tools/bake.py (bbox 54.1070,-9.1640 .. 54.1220,-9.1420).
+all.osm (the merged extract, see tools/bake.py) is the same OSM API extract as tools/bake.py (bbox 54.1070,-9.1640 .. 54.1220,-9.1420).
 Coordinates use the same frame: metres, x east, z south, origin 54.1149 N 9.1530 W.
 Positions are recorded as mapped; the viewer works out which way each item faces.
 """
